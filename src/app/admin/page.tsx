@@ -8,6 +8,7 @@ type Product = {
   condition_type: string;
   price: number | string;
   description: string | null;
+  image_url?: string | null;
   created_at?: string;
 };
 
@@ -26,6 +27,7 @@ type OrderItem = {
   payment_method: string;
   payment_reference: string;
   status: string;
+  tracking_number?: string | null;
   created_at?: string;
 };
 
@@ -40,6 +42,13 @@ const CONDITION_OPTIONS = [
   { value: "BNIB", label: "BNIB (Brand New In Box)" },
   { value: "New", label: "New (No Box / With Tag)" },
   { value: "Second", label: "Second (Pre-loved)" },
+];
+
+const ORDER_STATUS_OPTIONS = [
+  "Lunas (Simulasi)",
+  "Diverifikasi Vault",
+  "Dikirim",
+  "Selesai",
 ];
 
 const SESSION_KEY = "kv_admin_user";
@@ -57,11 +66,17 @@ export default function AdminPage() {
   const [orders, setOrders] = useState<OrderItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [updatingOrderId, setUpdatingOrderId] = useState<number | null>(null);
 
   const [name, setName] = useState("");
   const [conditionType, setConditionType] = useState("BNIB");
   const [price, setPrice] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
   const [description, setDescription] = useState("");
+
+  const [statusDraft, setStatusDraft] = useState<Record<number, string>>({});
+  const [resiDraft, setResiDraft] = useState<Record<number, string>>({});
 
   const [message, setMessage] = useState<{
     type: "success" | "error";
@@ -103,6 +118,14 @@ export default function AdminPage() {
       }
       if (ordRes.ok && Array.isArray(ordData.orders)) {
         setOrders(ordData.orders);
+        const nextStatus: Record<number, string> = {};
+        const nextResi: Record<number, string> = {};
+        for (const o of ordData.orders as OrderItem[]) {
+          nextStatus[o.id] = o.status || "Lunas (Simulasi)";
+          nextResi[o.id] = o.tracking_number || "";
+        }
+        setStatusDraft(nextStatus);
+        setResiDraft(nextResi);
       }
     } catch {
       // ignore initial fetch error
@@ -173,6 +196,7 @@ export default function AdminPage() {
           name,
           condition_type: conditionType,
           price: Number(price),
+          image_url: imageUrl.trim() || null,
           description,
         }),
       });
@@ -182,6 +206,7 @@ export default function AdminPage() {
       setName("");
       setConditionType("BNIB");
       setPrice("");
+      setImageUrl("");
       setDescription("");
       setMessage({
         type: "success",
@@ -195,6 +220,52 @@ export default function AdminPage() {
       });
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleDeleteProduct(productId: number) {
+    setMessage(null);
+    setDeletingId(productId);
+    try {
+      const res = await fetch(`/api/products?id=${productId}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal menghapus produk.");
+      setMessage({
+        type: "success",
+        text: "Produk dihapus dari katalog.",
+      });
+      await fetchAdminData();
+    } catch (err) {
+      setMessage({
+        type: "error",
+        text: err instanceof Error ? err.message : "Gagal menghapus produk.",
+      });
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  async function handleUpdateOrder(orderId: number) {
+    setUpdatingOrderId(orderId);
+    try {
+      const res = await fetch("/api/orders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: orderId,
+          status: statusDraft[orderId] || "Lunas (Simulasi)",
+          tracking_number: resiDraft[orderId] || "",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal memperbarui order.");
+      await fetchAdminData();
+    } catch {
+      // ignore error
+    } finally {
+      setUpdatingOrderId(null);
     }
   }
 
@@ -341,7 +412,8 @@ export default function AdminPage() {
                   Tambah Produk Sepatu
                 </h2>
                 <p className="mt-0.5 text-xs text-neutral-500">
-                  Item yang disimpan di sini akan langsung tampil di halaman utama.
+                  Item yang disimpan di sini akan langsung tampil di halaman
+                  utama.
                 </p>
               </div>
 
@@ -388,6 +460,19 @@ export default function AdminPage() {
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
                     placeholder="Contoh: 1850000"
+                    className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#006340] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-neutral-700">
+                    URL Foto Sepatu (Opsional)
+                  </label>
+                  <input
+                    type="url"
+                    value={imageUrl}
+                    onChange={(e) => setImageUrl(e.target.value)}
+                    placeholder="https://... atau /sepatu.png"
                     className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#006340] focus:outline-none"
                   />
                 </div>
@@ -457,27 +542,47 @@ export default function AdminPage() {
                       key={item.id}
                       className="flex items-center justify-between gap-3 py-3"
                     >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-neutral-400">
-                            #{String(item.id).padStart(3, "0")}
-                          </span>
-                          <span className="text-sm font-bold text-neutral-900">
-                            {item.name}
-                          </span>
-                          <span className="rounded bg-neutral-100 px-2 py-0.5 text-[10px] font-extrabold text-neutral-700">
-                            {item.condition_type}
-                          </span>
-                        </div>
-                        {item.description && (
-                          <p className="mt-0.5 text-xs text-neutral-500">
-                            {item.description}
-                          </p>
+                      <div className="flex items-center gap-3">
+                        {item.image_url && (
+                          <img
+                            src={item.image_url}
+                            alt={item.name}
+                            className="h-11 w-11 rounded border border-neutral-200 bg-[#f4f3f1] object-contain p-1 shrink-0"
+                          />
                         )}
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-neutral-400">
+                              #{String(item.id).padStart(3, "0")}
+                            </span>
+                            <span className="text-sm font-bold text-neutral-900">
+                              {item.name}
+                            </span>
+                            <span className="rounded bg-neutral-100 px-2 py-0.5 text-[10px] font-extrabold text-neutral-700">
+                              {item.condition_type}
+                            </span>
+                          </div>
+                          {item.description && (
+                            <p className="mt-0.5 text-xs text-neutral-500">
+                              {item.description}
+                            </p>
+                          )}
+                        </div>
                       </div>
-                      <span className="text-sm font-extrabold text-[#006340] whitespace-nowrap">
-                        {formatRupiah(item.price)}
-                      </span>
+
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <span className="text-sm font-extrabold text-[#006340] whitespace-nowrap">
+                          {formatRupiah(item.price)}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={deletingId === item.id}
+                          onClick={() => handleDeleteProduct(item.id)}
+                          className="rounded border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-700 hover:bg-red-100 disabled:opacity-50"
+                        >
+                          {deletingId === item.id ? "..." : "Hapus"}
+                        </button>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -518,7 +623,7 @@ export default function AdminPage() {
               {orders.map((ord) => (
                 <div
                   key={ord.id}
-                  className="flex flex-col justify-between gap-3 py-3.5 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3 py-3.5 lg:flex-row lg:items-center"
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -531,6 +636,11 @@ export default function AdminPage() {
                       <span className="rounded bg-[#006340]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#006340]">
                         {ord.status}
                       </span>
+                      {ord.tracking_number && (
+                        <span className="rounded bg-neutral-100 px-2 py-0.5 font-mono text-[10px] font-bold text-neutral-700">
+                          Resi: {ord.tracking_number}
+                        </span>
+                      )}
                     </div>
 
                     <p className="text-xs text-neutral-600">
@@ -562,10 +672,46 @@ export default function AdminPage() {
                     </p>
                   </div>
 
-                  <div className="text-left sm:text-right whitespace-nowrap">
-                    <span className="text-sm font-black text-[#006340]">
+                  <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                    <span className="mr-1 text-sm font-black text-[#006340] whitespace-nowrap">
                       {formatRupiah(ord.price)}
                     </span>
+                    <select
+                      value={statusDraft[ord.id] ?? ord.status}
+                      onChange={(e) =>
+                        setStatusDraft((prev) => ({
+                          ...prev,
+                          [ord.id]: e.target.value,
+                        }))
+                      }
+                      className="rounded border border-neutral-300 bg-white px-2 py-1 text-[11px] font-bold text-neutral-800"
+                    >
+                      {ORDER_STATUS_OPTIONS.map((st) => (
+                        <option key={st} value={st}>
+                          {st}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      value={resiDraft[ord.id] ?? ord.tracking_number ?? ""}
+                      onChange={(e) =>
+                        setResiDraft((prev) => ({
+                          ...prev,
+                          [ord.id]: e.target.value,
+                        }))
+                      }
+                      placeholder="No. Resi"
+                      className="w-28 rounded border border-neutral-300 bg-white px-2 py-1 text-[11px] text-neutral-900"
+                    />
+                    <button
+                      type="button"
+                      disabled={updatingOrderId === ord.id}
+                      onClick={() => handleUpdateOrder(ord.id)}
+                      className="rounded bg-neutral-950 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-neutral-800 disabled:opacity-50"
+                    >
+                      {updatingOrderId === ord.id ? "..." : "Simpan"}
+                    </button>
                   </div>
                 </div>
               ))}
@@ -575,4 +721,4 @@ export default function AdminPage() {
       </main>
     </div>
   );
-}
+}   

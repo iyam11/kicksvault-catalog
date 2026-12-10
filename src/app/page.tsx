@@ -8,6 +8,7 @@ type Product = {
   condition_type: string;
   price: number | string;
   description: string | null;
+  image_url?: string | null;
   created_at?: string;
 };
 
@@ -307,18 +308,26 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="mt-6 flex h-64 items-center justify-center rounded-xl border border-neutral-200 bg-[#f4f3f1] px-6 text-center">
-                <div>
-                  <span className="block text-[11px] font-extrabold uppercase tracking-widest text-[#006340]">
-                    KicksVault Verified Item
-                  </span>
-                  <span className="mt-2 block text-lg font-black uppercase tracking-wider text-neutral-800">
-                    {selectedProduct.name}
-                  </span>
-                  <span className="mt-1 block text-xs font-medium text-neutral-500">
-                    #{String(selectedProduct.id).padStart(3, "0")}
-                  </span>
-                </div>
+              <div className="mt-6 flex h-64 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-[#f4f3f1] p-4 text-center">
+                {selectedProduct.image_url ? (
+                  <img
+                    src={selectedProduct.image_url}
+                    alt={selectedProduct.name}
+                    className="h-full w-full object-contain"
+                  />
+                ) : (
+                  <div>
+                    <span className="block text-[11px] font-extrabold uppercase tracking-widest text-[#006340]">
+                      KicksVault Verified Item
+                    </span>
+                    <span className="mt-2 block text-lg font-black uppercase tracking-wider text-neutral-800">
+                      {selectedProduct.name}
+                    </span>
+                    <span className="mt-1 block text-xs font-medium text-neutral-500">
+                      #{String(selectedProduct.id).padStart(3, "0")}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -752,7 +761,8 @@ export default function HomePage() {
               Katalog Sepatu Tersedia
             </h2>
             <p className="text-xs text-neutral-500">
-              Menampilkan {filteredProducts.length} dari {products.length} item tersimpan
+              Menampilkan {filteredProducts.length} dari {products.length} item
+              tersimpan
             </p>
           </div>
           <span className="rounded bg-[#f4f3f1] px-2.5 py-1 text-xs font-bold text-neutral-700">
@@ -794,10 +804,18 @@ export default function HomePage() {
                     </span>
                   </div>
 
-                  <div className="mt-3 flex h-24 items-center justify-center rounded-md border border-neutral-100 bg-[#f4f3f1] px-3 text-center">
-                    <span className="text-xs font-black uppercase tracking-widest text-neutral-400 group-hover:text-neutral-700 transition">
-                      {item.name}
-                    </span>
+                  <div className="mt-3 flex h-32 items-center justify-center overflow-hidden rounded-md border border-neutral-100 bg-[#f4f3f1] px-3 text-center">
+                    {item.image_url ? (
+                      <img
+                        src={item.image_url}
+                        alt={item.name}
+                        className="h-full w-full object-contain transition duration-200 group-hover:scale-105"
+                      />
+                    ) : (
+                      <span className="text-xs font-black uppercase tracking-widest text-neutral-400 group-hover:text-neutral-700 transition">
+                        {item.name}
+                      </span>
+                    )}
                   </div>
 
                   <h3 className="mt-3 text-sm font-extrabold text-neutral-950 line-clamp-2">

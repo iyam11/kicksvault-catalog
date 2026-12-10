@@ -24,7 +24,8 @@ async function ensureOrdersTable() {
       postal_code VARCHAR(20),
       payment_method VARCHAR(40) NOT NULL,
       payment_reference VARCHAR(60) NOT NULL,
-      status VARCHAR(30) NOT NULL DEFAULT 'Menunggu Pembayaran (Simulasi)',
+      status VARCHAR(40) NOT NULL DEFAULT 'Menunggu Pembayaran (Simulasi)',
+      tracking_number VARCHAR(80),
       created_at TIMESTAMP DEFAULT NOW()
     );
   `);
@@ -34,7 +35,8 @@ async function ensureOrdersTable() {
     ADD COLUMN IF NOT EXISTS phone VARCHAR(40),
     ADD COLUMN IF NOT EXISTS shipping_address TEXT,
     ADD COLUMN IF NOT EXISTS city VARCHAR(80),
-    ADD COLUMN IF NOT EXISTS postal_code VARCHAR(20);
+    ADD COLUMN IF NOT EXISTS postal_code VARCHAR(20),
+    ADD COLUMN IF NOT EXISTS tracking_number VARCHAR(80);
   `);
 }
 
@@ -42,7 +44,7 @@ export async function GET() {
   try {
     await ensureOrdersTable();
     const result = await pool.query(
-      `SELECT id, product_id, product_name, condition_type, price, customer_name, customer_email, recipient_name, phone, shipping_address, city, postal_code, payment_method, payment_reference, status, created_at
+      `SELECT id, product_id, product_name, condition_type, price, customer_name, customer_email, recipient_name, phone, shipping_address, city, postal_code, payment_method, payment_reference, status, tracking_number, created_at
        FROM orders
        ORDER BY id DESC`
     );
@@ -91,7 +93,10 @@ export async function POST(request: Request) {
 
     if (!recipientName || !phone || !shippingAddress || !city) {
       return NextResponse.json(
-        { error: "Lengkapi nama penerima, nomor HP, alamat, dan kota pengiriman." },
+        {
+          error:
+            "Lengkapi nama penerima, nomor HP, alamat, dan kota pengiriman.",
+        },
         { status: 400 }
       );
     }
@@ -115,7 +120,7 @@ export async function POST(request: Request) {
          payment_method, payment_reference, status
        )
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-       RETURNING id, product_id, product_name, condition_type, price, customer_name, customer_email, recipient_name, phone, shipping_address, city, postal_code, payment_method, payment_reference, status, created_at`,
+       RETURNING id, product_id, product_name, condition_type, price, customer_name, customer_email, recipient_name, phone, shipping_address, city, postal_code, payment_method, payment_reference, status, tracking_number, created_at`,
       [
         productId,
         productName,
@@ -143,6 +148,55 @@ export async function POST(request: Request) {
       {
         error:
           err instanceof Error ? err.message : "Gagal menyimpan pesanan.",
+      },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const body = await request.json();
+    const id = Number(body.id);
+    const status = String(body.status || "").trim();
+    const trackingNumber = String(body.tracking_number || "").trim() || null;
+
+    if (!id || Number.isNaN(id) || !status) {
+      return NextResponse.json(
+        { error: "ID pesanan dan status baru wajib diisi." },
+        { status: 400 }
+      );
+    }
+
+    await ensureOrdersTable();
+
+    const updated = await pool.query(
+      `UPDATE orders
+       SET status = $1,
+           tracking_number = COALESCE($2, tracking_number)
+       WHERE id = $3
+       RETURNING id, status, tracking_number`,
+      [status, trackingNumber, id]
+    );
+
+    if (updated.rows.length === 0) {
+      return NextResponse.json(
+        { error: "Pesanan tidak ditemukan." },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({
+      order: updated.rows[0],
+      message: "Status pesanan diperbarui.",
+    });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Gagal memperbarui status pesanan.",
       },
       { status: 500 }
     );
