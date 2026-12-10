@@ -55,6 +55,37 @@ const PAYMENT_OPTIONS = [
   },
 ];
 
+const BRAND_SHOWCASE = [
+  {
+    brand: "Nike",
+    title: "Nike",
+    subtitle: "P-6000, Vomero & Dunk",
+    gradient: "from-zinc-900 via-zinc-800 to-neutral-950",
+    bannerImage: "/brand-nike.jpg",
+  },
+  {
+    brand: "Adidas",
+    title: "Adidas",
+    subtitle: "Samba, Gazelle & Adizero",
+    gradient: "from-slate-900 via-blue-950 to-zinc-950",
+    bannerImage: "/brand-adidas.jpg",
+  },
+  {
+    brand: "Puma",
+    title: "Puma",
+    subtitle: "Speedcat & LaMelo MB.04",
+    gradient: "from-stone-900 via-amber-950/60 to-zinc-950",
+    bannerImage: "/brand-puma.jpg",
+  },
+  {
+    brand: "Salomon",
+    title: "Salomon",
+    subtitle: "XT-6 & Trail Performance",
+    gradient: "from-red-950/80 via-zinc-900 to-neutral-950",
+    bannerImage: "/brand-salomon.jpg",
+  },
+];
+
 const FOOTER_LANGUAGES = [
   "Bahasa Indonesia",
   "English (ID)",
@@ -88,6 +119,9 @@ export default function HomePage() {
   const [vaNumber, setVaNumber] = useState("");
   const [qrisLoadError, setQrisLoadError] = useState(false);
   const [bannerLoadError, setBannerLoadError] = useState(false);
+  const [brandImgErrors, setBrandImgErrors] = useState<Record<string, boolean>>(
+    {}
+  );
   const [ordering, setOrdering] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [lastOrder, setLastOrder] = useState<CreatedOrder | null>(null);
@@ -683,14 +717,24 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="flex-1 max-w-xl">
+          <div className="relative flex-1 max-w-xl">
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari sepatu berdasarkan model, colorway, atau ukuran..."
-              className="w-full rounded-md border border-zinc-700 bg-[#0e0f12] px-3.5 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[#007bff] focus:outline-none"
+              className="w-full rounded-md border border-zinc-700 bg-[#0e0f12] py-2 pl-3.5 pr-9 text-sm text-white placeholder:text-zinc-500 focus:border-[#007bff] focus:outline-none"
             />
+            {searchQuery.trim().length > 0 && (
+              <button
+                type="button"
+                aria-label="Hapus pencarian"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-zinc-800 text-xs font-bold text-zinc-300 transition hover:bg-[#007bff] hover:text-white"
+              >
+                &times;
+              </button>
+            )}
           </div>
 
           <div className="hidden sm:flex items-center gap-2.5">
@@ -969,6 +1013,81 @@ export default function HomePage() {
             })}
           </div>
         )}
+
+        {/* Trending Brands (Nike, Adidas, Puma, Salomon) */}
+        <section className="mt-10">
+          <div className="mb-3.5 flex items-center justify-between">
+            <h2 className="text-base font-black tracking-tight text-white">
+              Trending Now
+            </h2>
+            <span className="text-xs font-medium text-zinc-400">
+              Explore by Brand
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+            {BRAND_SHOWCASE.map((item) => {
+              const matchingProducts = products.filter((p) =>
+                p.name.toLowerCase().includes(item.brand.toLowerCase())
+              );
+              const sampleProduct = matchingProducts.find((p) => p.image_url);
+              const showCustomBanner = !brandImgErrors[item.brand];
+
+              return (
+                <button
+                  key={item.brand}
+                  type="button"
+                  onClick={() => handleQuickSearch(item.brand)}
+                  className={`group relative h-64 sm:h-72 w-full overflow-hidden rounded-xl border border-zinc-800 bg-gradient-to-br ${item.gradient} text-left transition hover:border-[#007bff]`}
+                >
+                  {showCustomBanner ? (
+                    <img
+                      src={item.bannerImage}
+                      alt={item.title}
+                      onError={() =>
+                        setBrandImgErrors((prev) => ({
+                          ...prev,
+                          [item.brand]: true,
+                        }))
+                      }
+                      className="h-full w-full object-cover object-center transition duration-300 group-hover:scale-105"
+                    />
+                  ) : sampleProduct?.image_url ? (
+                    <div className="flex h-full w-full items-center justify-center p-6">
+                      <div className="flex h-40 w-full items-center justify-center rounded-xl bg-white p-4 shadow-md transition duration-300 group-hover:scale-105">
+                        <img
+                          src={sampleProduct.image_url}
+                          alt={item.title}
+                          className="h-full w-full object-contain"
+                        />
+                      </div>
+                    </div>
+                  ) : null}
+
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/80" />
+
+                  <div className="absolute top-3.5 left-4 right-4 flex items-center justify-between">
+                    <span className="text-base font-extrabold tracking-tight text-white drop-shadow">
+                      {item.title}
+                    </span>
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-sm font-bold text-white transition group-hover:bg-[#007bff]">
+                      &rarr;
+                    </span>
+                  </div>
+
+                  <div className="absolute bottom-3.5 left-4 right-4 flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-zinc-200 line-clamp-1">
+                      {item.subtitle}
+                    </span>
+                    <span className="shrink-0 rounded-full bg-[#ccff00]/15 border border-[#ccff00]/40 px-2.5 py-0.5 text-[10px] font-extrabold text-[#ccff00]">
+                      {matchingProducts.length} pairs
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
       </main>
 
       <footer className="mt-10 border-t border-zinc-800 bg-[#16181d] text-zinc-300">
@@ -1035,19 +1154,23 @@ export default function HomePage() {
                 Siluet Populer
               </h3>
               <ul className="mt-3 space-y-2 text-xs text-zinc-400">
-                {["Adidas Samba", "Adidas Gazelle", "Nike P-6000", "Salomon", "Puma"].map(
-                  (brand) => (
-                    <li key={brand}>
-                      <button
-                        type="button"
-                        onClick={() => handleQuickSearch(brand)}
-                        className="hover:text-[#ccff00] transition"
-                      >
-                        {brand}
-                      </button>
-                    </li>
-                  )
-                )}
+                {[
+                  "Adidas Samba",
+                  "Adidas Gazelle",
+                  "Nike P-6000",
+                  "Salomon",
+                  "Puma",
+                ].map((brand) => (
+                  <li key={brand}>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickSearch(brand)}
+                      className="hover:text-[#ccff00] transition"
+                    >
+                      {brand}
+                    </button>
+                  </li>
+                ))}
               </ul>
             </div>
 
