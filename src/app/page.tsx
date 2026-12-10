@@ -135,12 +135,12 @@ export default function HomePage() {
   function getConditionBadge(condition: string) {
     const upper = (condition || "BNIB").toUpperCase();
     if (upper === "BNIB") {
-      return "border-[#006340]/30 bg-[#006340]/10 text-[#006340]";
+      return "border-[#ccff00]/40 bg-[#ccff00]/15 text-[#ccff00]";
     }
     if (upper === "NEW") {
-      return "border-neutral-900/20 bg-neutral-900 text-white";
+      return "border-[#007bff]/50 bg-[#007bff]/20 text-[#66b0ff]";
     }
-    return "border-amber-600/30 bg-amber-50 text-amber-800";
+    return "border-amber-400/40 bg-amber-400/15 text-amber-300";
   }
 
   function generateSimVaNumber() {
@@ -239,23 +239,23 @@ export default function HomePage() {
 
   if (selectedProduct && user) {
     return (
-      <div className="min-h-screen bg-[#f4f3f1] text-neutral-900 flex flex-col">
-        <header className="border-b border-neutral-200 bg-white">
+      <div className="min-h-screen bg-[#0e0f12] text-zinc-100 flex flex-col">
+        <header className="border-b border-zinc-800 bg-[#16181d]">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setSelectedProduct(null)}
-                className="rounded-full border border-neutral-300 bg-white px-3.5 py-1 text-xs font-bold text-neutral-800 transition hover:border-neutral-950"
+                className="rounded-full border border-zinc-700 bg-[#1f232b] px-3.5 py-1 text-xs font-bold text-zinc-200 transition hover:border-[#007bff] hover:text-white"
               >
                 &larr; Back
               </button>
               <div className="flex items-center gap-2">
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded bg-[#006340] text-xs font-black tracking-tighter text-white">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded bg-[#007bff] text-xs font-black tracking-tighter text-white">
                   KV
                 </span>
-                <span className="text-base font-extrabold tracking-tight text-neutral-950">
-                  KicksVault <span className="text-[#006340]">Checkout</span>
+                <span className="text-base font-extrabold tracking-tight text-white">
+                  KicksVault <span className="text-[#ccff00]">Checkout</span>
                 </span>
               </div>
             </div>
@@ -264,18 +264,18 @@ export default function HomePage() {
               <span
                 className={`rounded-full px-3 py-1 ${
                   checkoutStep === "shipping"
-                    ? "bg-neutral-950 text-white"
-                    : "bg-[#006340]/10 text-[#006340]"
+                    ? "bg-[#007bff] text-white"
+                    : "bg-[#ccff00]/15 text-[#ccff00]"
                 }`}
               >
                 1. Shipping
               </span>
-              <span className="text-neutral-300">&rarr;</span>
+              <span className="text-zinc-600">&rarr;</span>
               <span
                 className={`rounded-full px-3 py-1 ${
                   checkoutStep === "payment"
-                    ? "bg-neutral-950 text-white"
-                    : "bg-neutral-200 text-neutral-500"
+                    ? "bg-[#007bff] text-white"
+                    : "bg-zinc-800 text-zinc-500"
                 }`}
               >
                 2. Payment
@@ -285,10 +285,10 @@ export default function HomePage() {
         </header>
 
         <main className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 gap-8 px-4 py-8 sm:px-6 lg:grid-cols-12">
-          <section className="lg:col-span-6 flex flex-col justify-between rounded-xl border border-neutral-200 bg-white p-6">
+          <section className="lg:col-span-6 flex flex-col justify-between rounded-xl border border-zinc-800 bg-[#16181d] p-6">
             <div>
               <div className="text-center">
-                <h2 className="text-xl font-extrabold tracking-tight text-neutral-950">
+                <h2 className="text-xl font-extrabold tracking-tight text-white">
                   {selectedProduct.name}
                 </h2>
                 <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
@@ -301,14 +301,14 @@ export default function HomePage() {
                     &bull; Verified
                   </span>
                   {selectedProduct.description && (
-                    <span className="rounded border border-neutral-200 bg-[#f4f3f1] px-2.5 py-0.5 text-[11px] font-bold text-neutral-700">
+                    <span className="rounded border border-zinc-700 bg-[#1f232b] px-2.5 py-0.5 text-[11px] font-bold text-zinc-300">
                       {selectedProduct.description}
                     </span>
                   )}
                 </div>
               </div>
 
-              <div className="mt-6 flex h-64 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-[#f4f3f1] p-4 text-center">
+              <div className="mt-6 flex h-64 items-center justify-center overflow-hidden rounded-xl border border-zinc-800 bg-[#0e0f12] p-4 text-center">
                 {selectedProduct.image_url ? (
                   <img
                     src={selectedProduct.image_url}
@@ -317,13 +317,13 @@ export default function HomePage() {
                   />
                 ) : (
                   <div>
-                    <span className="block text-[11px] font-extrabold uppercase tracking-widest text-[#006340]">
+                    <span className="block text-[11px] font-extrabold uppercase tracking-widest text-[#ccff00]">
                       KicksVault Verified Item
                     </span>
-                    <span className="mt-2 block text-lg font-black uppercase tracking-wider text-neutral-800">
+                    <span className="mt-2 block text-lg font-black uppercase tracking-wider text-zinc-200">
                       {selectedProduct.name}
                     </span>
-                    <span className="mt-1 block text-xs font-medium text-neutral-500">
+                    <span className="mt-1 block text-xs font-medium text-zinc-500">
                       #{String(selectedProduct.id).padStart(3, "0")}
                     </span>
                   </div>
@@ -331,22 +331,22 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="mt-6 space-y-2 border-t border-neutral-200 pt-4 text-xs">
-              <div className="flex justify-between text-neutral-600">
+            <div className="mt-6 space-y-2 border-t border-zinc-800 pt-4 text-xs">
+              <div className="flex justify-between text-zinc-400">
                 <span>Harga Item</span>
-                <span className="font-bold text-neutral-900">
+                <span className="font-bold text-zinc-100">
                   {formatRupiah(selectedProduct.price)}
                 </span>
               </div>
-              <div className="flex justify-between text-neutral-600">
+              <div className="flex justify-between text-zinc-400">
                 <span>Biaya Verifikasi &amp; Handling</span>
-                <span className="font-bold text-[#006340]">Gratis</span>
+                <span className="font-bold text-[#ccff00]">Gratis</span>
               </div>
-              <div className="flex items-center justify-between border-t border-neutral-100 pt-3">
-                <span className="text-xs font-extrabold uppercase tracking-wide text-neutral-900">
+              <div className="flex items-center justify-between border-t border-zinc-800 pt-3">
+                <span className="text-xs font-extrabold uppercase tracking-wide text-zinc-200">
                   Total Pembayaran
                 </span>
-                <span className="text-lg font-black text-[#006340]">
+                <span className="text-lg font-black text-[#ccff00]">
                   {formatRupiah(selectedProduct.price)}
                 </span>
               </div>
@@ -355,18 +355,18 @@ export default function HomePage() {
 
           <section className="lg:col-span-6">
             {checkoutStep === "shipping" ? (
-              <div className="rounded-xl border border-neutral-200 bg-white p-6">
-                <h3 className="text-xl font-extrabold tracking-tight text-neutral-950">
+              <div className="rounded-xl border border-zinc-800 bg-[#16181d] p-6">
+                <h3 className="text-xl font-extrabold tracking-tight text-white">
                   Shipping
                 </h3>
-                <p className="mt-1 text-xs text-neutral-500">
+                <p className="mt-1 text-xs text-zinc-400">
                   Masukkan alamat pengiriman lengkap untuk proses pengantaran
                   pesanan kamu.
                 </p>
 
                 <form onSubmit={handleSaveShipping} className="mt-5 space-y-4">
                   <div>
-                    <label className="block text-xs font-bold text-neutral-700">
+                    <label className="block text-xs font-bold text-zinc-300">
                       Nama Penerima *
                     </label>
                     <input
@@ -375,12 +375,12 @@ export default function HomePage() {
                       value={recipientName}
                       onChange={(e) => setRecipientName(e.target.value)}
                       placeholder="Nama lengkap penerima"
-                      className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-950 focus:outline-none"
+                      className="mt-1.5 w-full rounded-md border border-zinc-700 bg-[#0e0f12] px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#007bff] focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-neutral-700">
+                    <label className="block text-xs font-bold text-zinc-300">
                       Nomor HP / WhatsApp *
                     </label>
                     <input
@@ -389,24 +389,24 @@ export default function HomePage() {
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="Contoh: 081234567890"
-                      className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-950 focus:outline-none"
+                      className="mt-1.5 w-full rounded-md border border-zinc-700 bg-[#0e0f12] px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#007bff] focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-neutral-700">
+                    <label className="block text-xs font-bold text-zinc-300">
                       Negara
                     </label>
                     <input
                       type="text"
                       disabled
                       value="Indonesia"
-                      className="mt-1.5 w-full rounded-md border border-neutral-200 bg-[#f4f3f1] px-3.5 py-2.5 text-sm font-medium text-neutral-600"
+                      className="mt-1.5 w-full rounded-md border border-zinc-800 bg-[#1f232b] px-3.5 py-2.5 text-sm font-medium text-zinc-400"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-neutral-700">
+                    <label className="block text-xs font-bold text-zinc-300">
                       Alamat Lengkap *
                     </label>
                     <textarea
@@ -415,13 +415,13 @@ export default function HomePage() {
                       value={shippingAddress}
                       onChange={(e) => setShippingAddress(e.target.value)}
                       placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan"
-                      className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-950 focus:outline-none"
+                      className="mt-1.5 w-full rounded-md border border-zinc-700 bg-[#0e0f12] px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#007bff] focus:outline-none"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs font-bold text-neutral-700">
+                      <label className="block text-xs font-bold text-zinc-300">
                         Kota / Kabupaten *
                       </label>
                       <input
@@ -430,11 +430,11 @@ export default function HomePage() {
                         value={city}
                         onChange={(e) => setCity(e.target.value)}
                         placeholder="Contoh: Tangerang Selatan"
-                        className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-950 focus:outline-none"
+                        className="mt-1.5 w-full rounded-md border border-zinc-700 bg-[#0e0f12] px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#007bff] focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-neutral-700">
+                      <label className="block text-xs font-bold text-zinc-300">
                         Kode Pos
                       </label>
                       <input
@@ -442,13 +442,13 @@ export default function HomePage() {
                         value={postalCode}
                         onChange={(e) => setPostalCode(e.target.value)}
                         placeholder="Contoh: 15314"
-                        className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-950 focus:outline-none"
+                        className="mt-1.5 w-full rounded-md border border-zinc-700 bg-[#0e0f12] px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#007bff] focus:outline-none"
                       />
                     </div>
                   </div>
 
                   {orderError && (
-                    <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                    <p className="rounded-md border border-red-500/40 bg-red-950/50 px-3 py-2 text-xs font-medium text-red-300">
                       {orderError}
                     </p>
                   )}
@@ -456,7 +456,7 @@ export default function HomePage() {
                   <div className="pt-2">
                     <button
                       type="submit"
-                      className="w-full rounded-full bg-neutral-950 px-5 py-3 text-sm font-bold text-white transition hover:bg-neutral-800"
+                      className="w-full rounded-full bg-[#007bff] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#0062cc]"
                     >
                       Save Shipping &amp; Lanjut ke Pembayaran
                     </button>
@@ -464,16 +464,16 @@ export default function HomePage() {
                 </form>
               </div>
             ) : (
-              <div className="rounded-xl border border-neutral-200 bg-white p-6">
-                <div className="flex items-start justify-between gap-3 border-b border-neutral-200 pb-4">
+              <div className="rounded-xl border border-zinc-800 bg-[#16181d] p-6">
+                <div className="flex items-start justify-between gap-3 border-b border-zinc-800 pb-4">
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#006340]">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#ccff00]">
                       Alamat Pengiriman Tersimpan
                     </span>
-                    <p className="mt-1 text-sm font-extrabold text-neutral-950">
+                    <p className="mt-1 text-sm font-extrabold text-white">
                       {recipientName} &bull; {phone}
                     </p>
-                    <p className="mt-0.5 text-xs text-neutral-600">
+                    <p className="mt-0.5 text-xs text-zinc-400">
                       {shippingAddress}, {city}
                       {postalCode ? ` ${postalCode}` : ""}
                     </p>
@@ -481,17 +481,17 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => setCheckoutStep("shipping")}
-                    className="rounded-full border border-neutral-300 px-3 py-1 text-xs font-bold text-neutral-700 hover:border-neutral-950"
+                    className="rounded-full border border-zinc-700 bg-[#1f232b] px-3 py-1 text-xs font-bold text-zinc-200 hover:border-[#007bff]"
                   >
                     Ubah
                   </button>
                 </div>
 
                 <div className="mt-5">
-                  <h3 className="text-lg font-extrabold tracking-tight text-neutral-950">
+                  <h3 className="text-lg font-extrabold tracking-tight text-white">
                     Metode Pembayaran
                   </h3>
-                  <p className="mt-0.5 text-xs text-neutral-500">
+                  <p className="mt-0.5 text-xs text-zinc-400">
                     Pilih metode pembayaran untuk menyelesaikan pesanan.
                   </p>
 
@@ -510,8 +510,8 @@ export default function HomePage() {
                           }}
                           className={`rounded-lg border px-3 py-2.5 text-center text-xs font-extrabold transition ${
                             active
-                              ? "border-[#006340] bg-[#006340]/10 text-[#006340]"
-                              : "border-neutral-300 bg-white text-neutral-700 hover:border-neutral-900"
+                              ? "border-[#007bff] bg-[#007bff]/20 text-white"
+                              : "border-zinc-700 bg-[#0e0f12] text-zinc-400 hover:border-zinc-500 hover:text-zinc-200"
                           }`}
                         >
                           {opt.label}
@@ -520,13 +520,13 @@ export default function HomePage() {
                     })}
                   </div>
 
-                  <div className="mt-3 rounded-lg border border-neutral-200 bg-[#f4f3f1] p-4 text-xs text-neutral-700">
-                    <p className="font-medium text-neutral-600">
+                  <div className="mt-3 rounded-lg border border-zinc-800 bg-[#0e0f12] p-4 text-xs text-zinc-300">
+                    <p className="font-medium text-zinc-400">
                       {activePaymentInfo.detail}
                     </p>
 
                     {paymentMethod === "QRIS" && (
-                      <div className="mt-3 flex flex-col items-center rounded-lg border border-neutral-200 bg-white p-4">
+                      <div className="mt-3 flex flex-col items-center rounded-lg border border-zinc-800 bg-white p-4">
                         {!qrisLoadError ? (
                           <img
                             src={QRIS_IMAGE_SRC}
@@ -535,34 +535,34 @@ export default function HomePage() {
                             className="h-52 w-52 object-contain"
                           />
                         ) : (
-                          <p className="py-8 text-center text-xs font-medium text-neutral-500">
+                          <p className="py-8 text-center text-xs font-medium text-zinc-600">
                             File{" "}
-                            <span className="font-bold text-neutral-800">
+                            <span className="font-bold text-zinc-900">
                               public/qris-kicksvault.png
                             </span>{" "}
                             belum terbaca.
                           </p>
                         )}
-                        <span className="mt-2.5 text-[11px] font-bold uppercase tracking-wider text-neutral-600">
+                        <span className="mt-2.5 text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                           Scan QRIS &bull; {formatRupiah(selectedProduct.price)}
                         </span>
                       </div>
                     )}
 
                     {paymentMethod === "Virtual Account" && (
-                      <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-white px-3.5 py-3">
+                      <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-zinc-700 bg-[#16181d] px-3.5 py-3">
                         <div>
-                          <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                          <span className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400">
                             Nomor Virtual Account (Simulasi)
                           </span>
-                          <span className="mt-0.5 block font-mono text-base font-black tracking-wider text-neutral-950">
+                          <span className="mt-0.5 block font-mono text-base font-black tracking-wider text-[#ccff00]">
                             {vaNumber}
                           </span>
                         </div>
                         <button
                           type="button"
                           onClick={() => setVaNumber(generateSimVaNumber())}
-                          className="rounded border border-neutral-300 bg-[#f4f3f1] px-2.5 py-1 text-[11px] font-bold text-neutral-700 hover:border-neutral-950"
+                          className="rounded border border-zinc-700 bg-[#1f232b] px-2.5 py-1 text-[11px] font-bold text-zinc-200 hover:border-[#007bff]"
                         >
                           No. Baru
                         </button>
@@ -571,7 +571,7 @@ export default function HomePage() {
                   </div>
 
                   {orderError && (
-                    <p className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                    <p className="mt-3 rounded-md border border-red-500/40 bg-red-950/50 px-3 py-2 text-xs font-medium text-red-300">
                       {orderError}
                     </p>
                   )}
@@ -581,7 +581,7 @@ export default function HomePage() {
                       type="button"
                       disabled={ordering}
                       onClick={() => setCheckoutStep("shipping")}
-                      className="rounded-full border border-neutral-300 bg-white px-4 py-2.5 text-xs font-bold text-neutral-700 hover:border-neutral-950 disabled:opacity-60"
+                      className="rounded-full border border-zinc-700 bg-[#1f232b] px-4 py-2.5 text-xs font-bold text-zinc-200 hover:border-zinc-500 disabled:opacity-60"
                     >
                       &larr; Shipping
                     </button>
@@ -589,7 +589,7 @@ export default function HomePage() {
                       type="button"
                       disabled={ordering}
                       onClick={handleConfirmOrder}
-                      className="flex-1 rounded-full bg-[#006340] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#004f33] disabled:opacity-60"
+                      className="flex-1 rounded-full bg-[#007bff] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#0062cc] disabled:opacity-60"
                     >
                       {ordering
                         ? "Menyimpan Pesanan..."
@@ -608,19 +608,19 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f3f1] text-neutral-900 flex flex-col">
-      <header className="sticky top-0 z-20 border-b border-neutral-200 bg-white">
+    <div className="min-h-screen bg-[#0e0f12] text-zinc-100 flex flex-col">
+      <header className="sticky top-0 z-20 border-b border-zinc-800 bg-[#16181d]">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-[#006340] text-sm font-black tracking-tighter text-white">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-[#007bff] text-sm font-black tracking-tighter text-white">
                 KV
               </span>
               <div>
-                <h1 className="text-lg font-extrabold tracking-tight text-neutral-950 leading-none">
-                  KicksVault <span className="text-[#006340]">ID</span>
+                <h1 className="text-lg font-extrabold tracking-tight text-white leading-none">
+                  KicksVault <span className="text-[#ccff00]">ID</span>
                 </h1>
-                <p className="text-[11px] font-medium text-neutral-500">
+                <p className="text-[11px] font-medium text-zinc-400">
                   Verified Sneaker &amp; Streetwear Catalog
                 </p>
               </div>
@@ -631,14 +631,14 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="rounded-full bg-neutral-950 px-3 py-1 text-xs font-bold text-white"
+                  className="rounded-full bg-[#007bff] px-3 py-1 text-xs font-bold text-white"
                 >
                   Log Out
                 </button>
               ) : (
                 <a
                   href="/login"
-                  className="rounded-full border border-neutral-300 bg-white px-3 py-1 text-xs font-bold text-neutral-900 hover:border-neutral-950"
+                  className="rounded-full border border-zinc-700 bg-[#1f232b] px-3 py-1 text-xs font-bold text-zinc-100 hover:border-[#007bff]"
                 >
                   Sign In | Sign Up
                 </a>
@@ -652,7 +652,7 @@ export default function HomePage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari sepatu berdasarkan model, colorway, atau ukuran..."
-              className="w-full rounded-md border border-neutral-300 bg-[#f4f3f1] px-3.5 py-2 text-sm text-neutral-900 placeholder:text-neutral-500 focus:border-neutral-900 focus:bg-white focus:outline-none"
+              className="w-full rounded-md border border-zinc-700 bg-[#0e0f12] px-3.5 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[#007bff] focus:outline-none"
             />
           </div>
 
@@ -661,20 +661,20 @@ export default function HomePage() {
               href="/health"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-800 transition hover:border-neutral-950"
+              className="inline-flex items-center gap-2 rounded-full border border-zinc-700 bg-[#1f232b] px-3.5 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-zinc-500"
             >
-              <span className="h-2 w-2 rounded-full bg-[#006340]" />
+              <span className="h-2 w-2 rounded-full bg-[#ccff00]" />
               System Health
             </a>
             {user ? (
               <>
-                <span className="text-xs font-semibold text-neutral-700">
+                <span className="text-xs font-semibold text-zinc-300">
                   {user.name}
                 </span>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="inline-flex items-center rounded-full bg-neutral-950 px-4 py-1.5 text-xs font-bold text-white transition hover:bg-neutral-800"
+                  className="inline-flex items-center rounded-full bg-[#007bff] px-4 py-1.5 text-xs font-bold text-white transition hover:bg-[#0062cc]"
                 >
                   Log Out
                 </button>
@@ -682,7 +682,7 @@ export default function HomePage() {
             ) : (
               <a
                 href="/login"
-                className="inline-flex items-center rounded-full border border-neutral-300 bg-white px-4 py-1.5 text-xs font-bold text-neutral-900 transition hover:border-neutral-950"
+                className="inline-flex items-center rounded-full border border-zinc-700 bg-[#1f232b] px-4 py-1.5 text-xs font-bold text-zinc-100 transition hover:border-[#007bff]"
               >
                 Sign In | Sign Up
               </a>
@@ -690,7 +690,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="border-t border-neutral-200 bg-white">
+        <div className="border-t border-zinc-800 bg-[#16181d]">
           <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2 sm:px-6 overflow-x-auto">
             <div className="flex items-center gap-2">
               {[
@@ -707,8 +707,8 @@ export default function HomePage() {
                     onClick={() => setSelectedFilter(tab.key)}
                     className={`whitespace-nowrap rounded-full px-3.5 py-1 text-xs font-bold transition ${
                       active
-                        ? "bg-neutral-950 text-white"
-                        : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
+                        ? "bg-[#007bff] text-white"
+                        : "text-zinc-400 hover:bg-[#1f232b] hover:text-white"
                     }`}
                   >
                     {tab.label}
@@ -717,7 +717,7 @@ export default function HomePage() {
               })}
             </div>
 
-            <span className="hidden md:inline text-xs font-semibold text-neutral-500">
+            <span className="hidden md:inline text-xs font-semibold text-zinc-400">
               PostgreSQL Cloud Catalog &bull; Live Sync
             </span>
           </div>
@@ -726,60 +726,66 @@ export default function HomePage() {
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
         {lastOrder && (
-          <div className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-[#006340]/30 bg-[#006340]/10 px-4 py-3 text-xs text-[#006340]">
+          <div className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-[#ccff00]/40 bg-[#ccff00]/10 px-4 py-3 text-xs text-[#ccff00]">
             <div>
               <p className="font-extrabold">
                 Order #{String(lastOrder.id).padStart(4, "0")} tersimpan —{" "}
                 {lastOrder.product_name} ({formatRupiah(lastOrder.price)})
               </p>
-              <p className="mt-0.5 font-medium">
+              <p className="mt-0.5 font-medium text-zinc-200">
                 Penerima:{" "}
-                <span className="font-bold">
+                <span className="font-bold text-white">
                   {lastOrder.recipient_name} ({lastOrder.city})
                 </span>{" "}
                 &bull; Metode:{" "}
-                <span className="font-bold">{lastOrder.payment_method}</span>{" "}
+                <span className="font-bold text-white">
+                  {lastOrder.payment_method}
+                </span>{" "}
                 &bull; Ref/VA:{" "}
-                <span className="font-bold">{lastOrder.payment_reference}</span>{" "}
+                <span className="font-bold text-[#ccff00]">
+                  {lastOrder.payment_reference}
+                </span>{" "}
                 &bull; Status:{" "}
-                <span className="font-bold">{lastOrder.status}</span>
+                <span className="font-bold text-white">
+                  {lastOrder.status}
+                </span>
               </p>
             </div>
             <button
               type="button"
               onClick={() => setLastOrder(null)}
-              className="text-xs font-bold underline whitespace-nowrap"
+              className="text-xs font-bold underline whitespace-nowrap text-zinc-200"
             >
               Tutup
             </button>
           </div>
         )}
 
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-white px-5 py-3.5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-800 bg-[#16181d] px-5 py-3.5">
           <div>
-            <h2 className="text-base font-extrabold tracking-tight text-neutral-950">
+            <h2 className="text-base font-extrabold tracking-tight text-white">
               Katalog Sepatu Tersedia
             </h2>
-            <p className="text-xs text-neutral-500">
+            <p className="text-xs text-zinc-400">
               Menampilkan {filteredProducts.length} dari {products.length} item
               tersimpan
             </p>
           </div>
-          <span className="rounded bg-[#f4f3f1] px-2.5 py-1 text-xs font-bold text-neutral-700">
+          <span className="rounded border border-zinc-700 bg-[#1f232b] px-2.5 py-1 text-xs font-bold text-[#ccff00]">
             100% Verified Listing
           </span>
         </div>
 
         {loading ? (
-          <div className="rounded-lg border border-neutral-200 bg-white p-12 text-center text-sm font-medium text-neutral-500">
+          <div className="rounded-lg border border-zinc-800 bg-[#16181d] p-12 text-center text-sm font-medium text-zinc-400">
             Memuat katalog sepatu dari database...
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="rounded-lg border border-neutral-200 bg-white p-12 text-center">
-            <p className="text-sm font-bold text-neutral-800">
+          <div className="rounded-lg border border-zinc-800 bg-[#16181d] p-12 text-center">
+            <p className="text-sm font-bold text-zinc-200">
               Belum ada sepatu yang cocok
             </p>
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1 text-xs text-zinc-400">
               Ubah filter kondisi atau kata kunci pencarian katalog.
             </p>
           </div>
@@ -788,7 +794,7 @@ export default function HomePage() {
             {filteredProducts.map((item) => (
               <article
                 key={item.id}
-                className="group flex flex-col justify-between rounded-lg border border-neutral-200 bg-white p-4 transition hover:border-neutral-900 hover:shadow-sm"
+                className="group flex flex-col justify-between rounded-lg border border-zinc-800 bg-[#16181d] p-4 transition hover:border-[#007bff]"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -799,12 +805,12 @@ export default function HomePage() {
                     >
                       {item.condition_type?.toUpperCase() || "BNIB"}
                     </span>
-                    <span className="text-[11px] font-semibold text-neutral-400">
+                    <span className="text-[11px] font-semibold text-zinc-500">
                       #{String(item.id).padStart(3, "0")}
                     </span>
                   </div>
 
-                  <div className="mt-3 flex h-32 items-center justify-center overflow-hidden rounded-md border border-neutral-100 bg-[#f4f3f1] px-3 text-center">
+                  <div className="mt-3 flex h-32 items-center justify-center overflow-hidden rounded-md border border-zinc-800 bg-[#0e0f12] px-3 text-center">
                     {item.image_url ? (
                       <img
                         src={item.image_url}
@@ -812,36 +818,36 @@ export default function HomePage() {
                         className="h-full w-full object-contain transition duration-200 group-hover:scale-105"
                       />
                     ) : (
-                      <span className="text-xs font-black uppercase tracking-widest text-neutral-400 group-hover:text-neutral-700 transition">
+                      <span className="text-xs font-black uppercase tracking-widest text-zinc-500 group-hover:text-zinc-200 transition">
                         {item.name}
                       </span>
                     )}
                   </div>
 
-                  <h3 className="mt-3 text-sm font-extrabold text-neutral-950 line-clamp-2">
+                  <h3 className="mt-3 text-sm font-extrabold text-white line-clamp-2">
                     {item.name}
                   </h3>
 
                   {item.description && (
-                    <p className="mt-1 text-xs text-neutral-500 line-clamp-2">
+                    <p className="mt-1 text-xs text-zinc-400 line-clamp-2">
                       {item.description}
                     </p>
                   )}
                 </div>
 
-                <div className="mt-4 flex items-end justify-between gap-2 border-t border-neutral-100 pt-3">
+                <div className="mt-4 flex items-end justify-between gap-2 border-t border-zinc-800 pt-3">
                   <div>
-                    <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                       Lowest Ask / Harga
                     </span>
-                    <span className="mt-0.5 block text-base font-black text-[#006340]">
+                    <span className="mt-0.5 block text-base font-black text-[#ccff00]">
                       {formatRupiah(item.price)}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleBuy(item)}
-                    className="rounded-md bg-[#006340] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#004f33]"
+                    className="rounded-md bg-[#007bff] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#0062cc]"
                   >
                     Beli
                   </button>
