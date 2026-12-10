@@ -15,6 +15,7 @@ type AuthUser = {
   id: number;
   name: string;
   email: string;
+  role?: string;
 };
 
 const SESSION_KEY = "kv_customer_user";
@@ -25,6 +26,7 @@ export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("ALL");
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -97,9 +99,17 @@ export default function HomePage() {
       window.location.href = "/login";
       return;
     }
+    setSelectedProduct(item);
+  }
+
+  function handleConfirmOrder() {
+    if (!user || !selectedProduct) return;
     setNotice(
-      `Siap diproses untuk ${user.name}: ${item.name} (${formatRupiah(item.price)}).`
+      `Pesanan ${selectedProduct.name} (${formatRupiah(
+        selectedProduct.price
+      )}) dicatat untuk ${user.name}.`
     );
+    setSelectedProduct(null);
   }
 
   function handleLogout() {
@@ -109,6 +119,7 @@ export default function HomePage() {
       // ignore storage error
     }
     setUser(null);
+    setSelectedProduct(null);
     setNotice(null);
   }
 
@@ -330,6 +341,72 @@ export default function HomePage() {
           </div>
         )}
       </main>
+
+      {selectedProduct && user && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-neutral-950/50 px-4">
+          <div className="w-full max-w-md rounded-lg border border-neutral-200 bg-white p-6 shadow-lg">
+            <div className="flex items-start justify-between gap-3 border-b border-neutral-200 pb-3.5">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#006340]">
+                  Ringkasan Pembelian
+                </span>
+                <h3 className="mt-0.5 text-lg font-extrabold text-neutral-950">
+                  {selectedProduct.name}
+                </h3>
+              </div>
+              <span
+                className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-extrabold ${getConditionBadge(
+                  selectedProduct.condition_type
+                )}`}
+              >
+                {selectedProduct.condition_type?.toUpperCase() || "BNIB"}
+              </span>
+            </div>
+
+            <div className="mt-4 space-y-2.5 text-xs">
+              <div className="flex justify-between gap-2">
+                <span className="font-semibold text-neutral-500">Pembeli</span>
+                <span className="font-bold text-neutral-900">
+                  {user.name} ({user.email})
+                </span>
+              </div>
+              {selectedProduct.description && (
+                <div className="flex justify-between gap-4">
+                  <span className="font-semibold text-neutral-500">Detail</span>
+                  <span className="text-right font-medium text-neutral-700">
+                    {selectedProduct.description}
+                  </span>
+                </div>
+              )}
+              <div className="flex items-center justify-between border-t border-neutral-100 pt-3">
+                <span className="font-bold uppercase tracking-wide text-neutral-600">
+                  Total Harga
+                </span>
+                <span className="text-base font-black text-[#006340]">
+                  {formatRupiah(selectedProduct.price)}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedProduct(null)}
+                className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-xs font-bold text-neutral-700 transition hover:border-neutral-950"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmOrder}
+                className="rounded-md bg-[#006340] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#004f33]"
+              >
+                Konfirmasi Beli
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
