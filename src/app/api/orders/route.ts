@@ -55,6 +55,7 @@ export async function POST(request: Request) {
     const customerName = String(body.customer_name || "").trim();
     const customerEmail = String(body.customer_email || "").trim().toLowerCase();
     const paymentMethod = String(body.payment_method || "QRIS").trim();
+    const customRef = String(body.payment_reference || "").trim();
 
     if (!productName || Number.isNaN(price) || price <= 0) {
       return NextResponse.json(
@@ -74,11 +75,12 @@ export async function POST(request: Request) {
 
     const randomCode = Math.floor(100000 + Math.random() * 900000);
     const paymentReference =
-      paymentMethod === "Transfer BCA"
+      customRef ||
+      (paymentMethod === "Transfer BCA"
         ? `BCA-8890${randomCode}`
         : paymentMethod === "Virtual Account"
-        ? `VA-7001${randomCode}`
-        : `QRIS-KV${randomCode}`;
+        ? `88080${randomCode}123`
+        : `QRIS-KV${randomCode}`);
 
     const inserted = await pool.query(
       `INSERT INTO orders (

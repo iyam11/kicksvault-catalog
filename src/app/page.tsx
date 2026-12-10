@@ -28,12 +28,13 @@ type CreatedOrder = {
 };
 
 const SESSION_KEY = "kv_customer_user";
+const QRIS_IMAGE_SRC = "/qris-kicksvault.png";
 
 const PAYMENT_OPTIONS = [
   {
     id: "QRIS",
     label: "QRIS",
-    detail: "Scan kode QR instan via aplikasi bank / e-wallet (simulasi).",
+    detail: "Scan QRIS resmi KicksVault ID menggunakan aplikasi bank atau e-wallet.",
   },
   {
     id: "Transfer BCA",
@@ -43,7 +44,7 @@ const PAYMENT_OPTIONS = [
   {
     id: "Virtual Account",
     label: "Virtual Account",
-    detail: "Bayar otomatis lewat nomor VA bank tujuan (simulasi).",
+    detail: "Bayar menggunakan nomor Virtual Account simulasi di bawah ini.",
   },
 ];
 
@@ -55,6 +56,8 @@ export default function HomePage() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [paymentMethod, setPaymentMethod] = useState("QRIS");
+  const [vaNumber, setVaNumber] = useState("");
+  const [qrisLoadError, setQrisLoadError] = useState(false);
   const [ordering, setOrdering] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [lastOrder, setLastOrder] = useState<CreatedOrder | null>(null);
@@ -124,13 +127,20 @@ export default function HomePage() {
     return "border-amber-600/30 bg-amber-50 text-amber-800";
   }
 
+  function generateSimVaNumber() {
+    const suffix = Math.floor(100000000 + Math.random() * 900000000);
+    return `88080${suffix}`;
+  }
+
   function handleBuy(item: Product) {
     if (!user) {
       window.location.href = "/login";
       return;
     }
     setOrderError(null);
+    setQrisLoadError(false);
     setPaymentMethod("QRIS");
+    setVaNumber(generateSimVaNumber());
     setSelectedProduct(item);
   }
 
@@ -151,6 +161,8 @@ export default function HomePage() {
           customer_name: user.name,
           customer_email: user.email,
           payment_method: paymentMethod,
+          payment_reference:
+            paymentMethod === "Virtual Account" ? vaNumber : undefined,
         }),
       });
       const data = await res.json();
@@ -308,7 +320,7 @@ export default function HomePage() {
                 Order #{String(lastOrder.id).padStart(4, "0")} tersimpan ke database — {lastOrder.product_name} ({formatRupiah(lastOrder.price)})
               </p>
               <p className="mt-0.5 font-medium">
-                Metode: <span className="font-bold">{lastOrder.payment_method}</span> &bull; Ref: <span className="font-bold">{lastOrder.payment_reference}</span> &bull; Status: <span className="font-bold">{lastOrder.status}</span>
+                Metode: <span className="font-bold">{lastOrder.payment_method}</span> &bull; Ref/VA: <span className="font-bold">{lastOrder.payment_reference}</span> &bull; Status: <span className="font-bold">{lastOrder.status}</span>
               </p>
             </div>
             <button
@@ -410,12 +422,12 @@ export default function HomePage() {
       </main>
 
       {selectedProduct && user && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-neutral-950/50 px-4">
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-neutral-950/50 px-4 py-6 overflow-y-auto">
           <div className="w-full max-w-md rounded-lg border border-neutral-200 bg-white p-6 shadow-lg">
             <div className="flex items-start justify-between gap-3 border-b border-neutral-200 pb-3.5">
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#006340]">
-                  Checkout &amp; Simulasi Pembayaran
+                  Checkout &amp; Pembayaran
                 </span>
                 <h3 className="mt-0.5 text-lg font-extrabold text-neutral-950">
                   {selectedProduct.name}
@@ -449,7 +461,7 @@ export default function HomePage() {
 
               <div>
                 <label className="block font-bold uppercase tracking-wide text-neutral-700">
-                  Metode Pembayaran (Simulasi)
+                  Metode Pembayaran
                 </label>
                 <div className="mt-1.5 grid grid-cols-3 gap-2">
                   {PAYMENT_OPTIONS.map((opt) => {
@@ -458,7 +470,12 @@ export default function HomePage() {
                       <button
                         key={opt.id}
                         type="button"
-                        onClick={() => setPaymentMethod(opt.id)}
+                        onClick={() => {
+                          setPaymentMethod(opt.id);
+                          if (opt.id === "Virtual Account" && !vaNumber) {
+                            setVaNumber(generateSimVaNumber());
+                          }
+                        }}
                         className={`rounded-md border px-2.5 py-2 text-center text-[11px] font-extrabold transition ${
                           active
                             ? "border-[#006340] bg-[#006340]/10 text-[#006340]"
@@ -470,9 +487,56 @@ export default function HomePage() {
                     );
                   })}
                 </div>
-                <p className="mt-2 rounded-md border border-neutral-200 bg-[#f4f3f1] px-3 py-2 text-[11px] text-neutral-600">
-                  {activePaymentInfo.detail}
-                </p>
+
+                <div className="mt-2.5 rounded-md border border-neutral-200 bg-[#f4f3f1] p-3 text-[11px] text-neutral-700">
+                  <p className="font-medium text-neutral-600">
+                    {activePaymentInfo.detail}
+                  </p>
+
+                  {paymentMethod === "QRIS" && (
+                    <div className="mt-2.5 flex flex-col items-center rounded-md border border-neutral-200 bg-white p-3">
+                      {!qrisLoadError ? (
+                        <img
+                          src={QRIS_IMAGE_SRC}
+                          alt="QRIS KicksVault ID"
+                          onError={() => setQrisLoadError(true)}
+                          className="h-44 w-44 object-contain"
+                        />
+                      ) : (
+                        <p className="py-6 text-center text-[11px] font-medium text-neutral-500">
+                          Letakkan file QRIS aslimu di{" "}
+                          <span className="font-bold text-neutral-800">
+                            public/qris-kicksvault.png
+                          </span>{" "}
+                          agar tampil otomatis di sini.
+                        </p>
+                      )}
+                      <span className="mt-2 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                        Scan QRIS &bull; Nominal {formatRupiah(selectedProduct.price)}
+                      </span>
+                    </div>
+                  )}
+
+                  {paymentMethod === "Virtual Account" && (
+                    <div className="mt-2.5 flex items-center justify-between gap-2 rounded-md border border-neutral-200 bg-white px-3 py-2.5">
+                      <div>
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                          Nomor Virtual Account (Simulasi)
+                        </span>
+                        <span className="mt-0.5 block font-mono text-sm font-black tracking-wider text-neutral-950">
+                          {vaNumber}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setVaNumber(generateSimVaNumber())}
+                        className="rounded border border-neutral-300 bg-[#f4f3f1] px-2.5 py-1 text-[10px] font-bold text-neutral-700 hover:border-neutral-950"
+                      >
+                        No. Baru
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="flex items-center justify-between border-t border-neutral-100 pt-3">
