@@ -18,7 +18,34 @@ type AuthUser = {
   role?: string;
 };
 
+type CreatedOrder = {
+  id: number;
+  product_name: string;
+  price: number | string;
+  payment_method: string;
+  payment_reference: string;
+  status: string;
+};
+
 const SESSION_KEY = "kv_customer_user";
+
+const PAYMENT_OPTIONS = [
+  {
+    id: "QRIS",
+    label: "QRIS",
+    detail: "Scan kode QR instan via aplikasi bank / e-wallet (simulasi).",
+  },
+  {
+    id: "Transfer BCA",
+    label: "Transfer BCA",
+    detail: "Transfer manual ke rekening BCA 1234-567-890 a/n KicksVault ID (simulasi).",
+  },
+  {
+    id: "Virtual Account",
+    label: "Virtual Account",
+    detail: "Bayar otomatis lewat nomor VA bank tujuan (simulasi).",
+  },
+];
 
 export default function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -27,7 +54,10 @@ export default function HomePage() {
   const [selectedFilter, setSelectedFilter] = useState("ALL");
   const [user, setUser] = useState<AuthUser | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState("QRIS");
+  const [ordering, setOrdering] = useState(false);
+  const [orderError, setOrderError] = useState<string | null>(null);
+  const [lastOrder, setLastOrder] = useState<CreatedOrder | null>(null);
 
   useEffect(() => {
     try {
@@ -99,17 +129,44 @@ export default function HomePage() {
       window.location.href = "/login";
       return;
     }
+    setOrderError(null);
+    setPaymentMethod("QRIS");
     setSelectedProduct(item);
   }
 
-  function handleConfirmOrder() {
+  async function handleConfirmOrder() {
     if (!user || !selectedProduct) return;
-    setNotice(
-      `Pesanan ${selectedProduct.name} (${formatRupiah(
-        selectedProduct.price
-      )}) dicatat untuk ${user.name}.`
-    );
-    setSelectedProduct(null);
+    setOrdering(true);
+    setOrderError(null);
+
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          product_id: selectedProduct.id,
+          product_name: selectedProduct.name,
+          condition_type: selectedProduct.condition_type || "BNIB",
+          price: Number(selectedProduct.price),
+          customer_name: user.name,
+          customer_email: user.email,
+          payment_method: paymentMethod,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Gagal memproses pesanan.");
+      }
+
+      setLastOrder(data.order);
+      setSelectedProduct(null);
+    } catch (err) {
+      setOrderError(
+        err instanceof Error ? err.message : "Terjadi kesalahan saat checkout."
+      );
+    } finally {
+      setOrdering(false);
+    }
   }
 
   function handleLogout() {
@@ -120,8 +177,11 @@ export default function HomePage() {
     }
     setUser(null);
     setSelectedProduct(null);
-    setNotice(null);
+    setLastOrder(null);
   }
+
+  const activePaymentInfo =
+    PAYMENT_OPTIONS.find((opt) => opt.id === paymentMethod) || PAYMENT_OPTIONS[0];
 
   return (
     <div className="min-h-screen bg-[#f4f3f1] text-neutral-900 flex flex-col">
@@ -241,13 +301,20 @@ export default function HomePage() {
       </header>
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
-        {notice && (
-          <div className="mb-4 flex items-center justify-between rounded-lg border border-[#006340]/30 bg-[#006340]/10 px-4 py-3 text-xs font-bold text-[#006340]">
-            <span>{notice}</span>
+        {lastOrder && (
+          <div className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-[#006340]/30 bg-[#006340]/10 px-4 py-3 text-xs text-[#006340]">
+            <div>
+              <p className="font-extrabold">
+                Order #{String(lastOrder.id).padStart(4, "0")} tersimpan ke database — {lastOrder.product_name} ({formatRupiah(lastOrder.price)})
+              </p>
+              <p className="mt-0.5 font-medium">
+                Metode: <span className="font-bold">{lastOrder.payment_method}</span> &bull; Ref: <span className="font-bold">{lastOrder.payment_reference}</span> &bull; Status: <span className="font-bold">{lastOrder.status}</span>
+              </p>
+            </div>
             <button
               type="button"
-              onClick={() => setNotice(null)}
-              className="text-xs underline"
+              onClick={() => setLastOrder(null)}
+              className="text-xs font-bold underline whitespace-nowrap"
             >
               Tutup
             </button>
@@ -348,7 +415,7 @@ export default function HomePage() {
             <div className="flex items-start justify-between gap-3 border-b border-neutral-200 pb-3.5">
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#006340]">
-                  Ringkasan Pembelian
+                  Checkout &amp; Simulasi Pembayaran
                 </span>
                 <h3 className="mt-0.5 text-lg font-extrabold text-neutral-950">
                   {selectedProduct.name}
@@ -363,13 +430,14 @@ export default function HomePage() {
               </span>
             </div>
 
-            <div className="mt-4 space-y-2.5 text-xs">
+            <div className="mt-4 space-y-3 text-xs">
               <div className="flex justify-between gap-2">
                 <span className="font-semibold text-neutral-500">Pembeli</span>
                 <span className="font-bold text-neutral-900">
                   {user.name} ({user.email})
                 </span>
               </div>
+
               {selectedProduct.description && (
                 <div className="flex justify-between gap-4">
                   <span className="font-semibold text-neutral-500">Detail</span>
@@ -378,30 +446,67 @@ export default function HomePage() {
                   </span>
                 </div>
               )}
+
+              <div>
+                <label className="block font-bold uppercase tracking-wide text-neutral-700">
+                  Metode Pembayaran (Simulasi)
+                </label>
+                <div className="mt-1.5 grid grid-cols-3 gap-2">
+                  {PAYMENT_OPTIONS.map((opt) => {
+                    const active = paymentMethod === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setPaymentMethod(opt.id)}
+                        className={`rounded-md border px-2.5 py-2 text-center text-[11px] font-extrabold transition ${
+                          active
+                            ? "border-[#006340] bg-[#006340]/10 text-[#006340]"
+                            : "border-neutral-300 bg-white text-neutral-700 hover:border-neutral-900"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-2 rounded-md border border-neutral-200 bg-[#f4f3f1] px-3 py-2 text-[11px] text-neutral-600">
+                  {activePaymentInfo.detail}
+                </p>
+              </div>
+
               <div className="flex items-center justify-between border-t border-neutral-100 pt-3">
                 <span className="font-bold uppercase tracking-wide text-neutral-600">
-                  Total Harga
+                  Total Pembayaran
                 </span>
                 <span className="text-base font-black text-[#006340]">
                   {formatRupiah(selectedProduct.price)}
                 </span>
               </div>
+
+              {orderError && (
+                <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                  {orderError}
+                </p>
+              )}
             </div>
 
             <div className="mt-5 flex items-center justify-end gap-2">
               <button
                 type="button"
+                disabled={ordering}
                 onClick={() => setSelectedProduct(null)}
-                className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-xs font-bold text-neutral-700 transition hover:border-neutral-950"
+                className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-xs font-bold text-neutral-700 transition hover:border-neutral-950 disabled:opacity-60"
               >
                 Batal
               </button>
               <button
                 type="button"
+                disabled={ordering}
                 onClick={handleConfirmOrder}
-                className="rounded-md bg-[#006340] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#004f33]"
+                className="rounded-md bg-[#006340] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#004f33] disabled:opacity-60"
               >
-                Konfirmasi Beli
+                {ordering ? "Memproses..." : `Bayar via ${paymentMethod}`}
               </button>
             </div>
           </div>
