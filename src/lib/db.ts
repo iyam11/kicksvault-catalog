@@ -24,10 +24,13 @@ export async function ensureProductsTable(): Promise<void> {
     CREATE TABLE IF NOT EXISTS products (
       id SERIAL PRIMARY KEY,
       name TEXT NOT NULL,
-      condition TEXT NOT NULL,
+      condition_type TEXT NOT NULL,
       price BIGINT NOT NULL,
       description TEXT,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
+  `);
+  await pool.query(`
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS condition_type TEXT
   `);
 }
