@@ -192,7 +192,7 @@ export default function AdminPage() {
       <div className="min-h-screen bg-[#f4f3f1] text-neutral-900 flex flex-col">
         <header className="border-b border-neutral-200 bg-white">
           <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
-            <a href="/" className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5">
               <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-neutral-950 text-sm font-black tracking-tighter text-white">
                 KV
               </span>
@@ -204,14 +204,7 @@ export default function AdminPage() {
                   Restricted Admin Login
                 </span>
               </div>
-            </a>
-
-            <a
-              href="/"
-              className="text-xs font-bold text-neutral-700 hover:text-neutral-950"
-            >
-              &larr; Kembali ke Beranda
-            </a>
+            </div>
           </div>
         </header>
 
@@ -297,21 +290,13 @@ export default function AdminPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <a
-              href="/"
-              className="inline-flex items-center rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-bold text-neutral-900 transition hover:border-neutral-950"
-            >
-              &larr; Beranda
-            </a>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-neutral-800"
-            >
-              Log Out
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-neutral-800"
+          >
+            Log Out
+          </button>
         </div>
       </header>
 
