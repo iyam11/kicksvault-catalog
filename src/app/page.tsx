@@ -55,6 +55,17 @@ const PAYMENT_OPTIONS = [
   },
 ];
 
+const FOOTER_LANGUAGES = [
+  "Bahasa Indonesia",
+  "English (ID)",
+  "English (US)",
+  "English (UK)",
+  "日本語",
+  "한국어",
+  "中文 (简体)",
+  "中文 (繁體)",
+];
+
 export default function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -80,6 +91,7 @@ export default function HomePage() {
   const [ordering, setOrdering] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [lastOrder, setLastOrder] = useState<CreatedOrder | null>(null);
+  const [activeLocaleLabel, setActiveLocaleLabel] = useState("Bahasa Indonesia");
 
   useEffect(() => {
     try {
@@ -245,6 +257,12 @@ export default function HomePage() {
     setUser(null);
     setSelectedProduct(null);
     setLastOrder(null);
+  }
+
+  function handleQuickSearch(keyword: string) {
+    setSelectedFilter("ALL");
+    setSearchQuery(keyword);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   const activePaymentInfo =
@@ -952,6 +970,187 @@ export default function HomePage() {
           </div>
         )}
       </main>
+
+      <footer className="mt-10 border-t border-zinc-800 bg-[#16181d] text-zinc-300">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-5">
+            <div>
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">
+                Kondisi Koleksi
+              </h3>
+              <ul className="mt-3 space-y-2 text-xs text-zinc-400">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedFilter("ALL");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="hover:text-[#ccff00] transition"
+                  >
+                    Semua Koleksi
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedFilter("BNIB");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="hover:text-[#ccff00] transition"
+                  >
+                    BNIB (Brand New In Box)
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedFilter("NEW");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="hover:text-[#ccff00] transition"
+                  >
+                    New Arrivals
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedFilter("SECOND");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="hover:text-[#ccff00] transition"
+                  >
+                    Second / Pre-Loved
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">
+                Siluet Populer
+              </h3>
+              <ul className="mt-3 space-y-2 text-xs text-zinc-400">
+                {["Adidas Samba", "Adidas Gazelle", "Nike P-6000", "Salomon", "Puma"].map(
+                  (brand) => (
+                    <li key={brand}>
+                      <button
+                        type="button"
+                        onClick={() => handleQuickSearch(brand)}
+                        className="hover:text-[#ccff00] transition"
+                      >
+                        {brand}
+                      </button>
+                    </li>
+                  )
+                )}
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">
+                Pembayaran
+              </h3>
+              <ul className="mt-3 space-y-2 text-xs text-zinc-400">
+                <li>QRIS Instant Scan</li>
+                <li>Virtual Account Simulasi</li>
+                <li>Transfer Bank BCA</li>
+                <li>Stok Otomatis Tersinkron</li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">
+                KicksVault ID
+              </h3>
+              <ul className="mt-3 space-y-2 text-xs text-zinc-400">
+                <li>
+                  <a href="/" className="hover:text-[#ccff00] transition">
+                    Katalog Utama
+                  </a>
+                </li>
+                <li>
+                  <a href="/login" className="hover:text-[#ccff00] transition">
+                    Customer Sign In / Sign Up
+                  </a>
+                </li>
+                <li>
+                  <a href="/admin" className="hover:text-[#ccff00] transition">
+                    Admin Inventory &amp; Orders
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/health"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-[#ccff00] transition"
+                  >
+                    System Health Check
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">
+                Jaminan &amp; Info
+              </h3>
+              <ul className="mt-3 space-y-2 text-xs text-zinc-400">
+                <li>100% Verified Listing</li>
+                <li>PostgreSQL Cloud Database</li>
+                <li>Live Inventory Sync</li>
+                <li>South Tangerang, ID</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="mt-9 flex flex-wrap items-center justify-between gap-4 border-t border-zinc-800 pt-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-[#007bff] text-xs font-black tracking-tighter text-white">
+                KV
+              </span>
+              <span className="inline-flex items-center rounded-full border border-zinc-700 bg-[#0e0f12] px-4 py-1.5 text-xs font-semibold text-zinc-200">
+                Indonesia &nbsp;|&nbsp; {activeLocaleLabel} &nbsp;|&nbsp; Rp IDR
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-5 text-xs text-zinc-400">
+              <a href="/login" className="hover:text-white transition">
+                Terms
+              </a>
+              <a href="/login" className="hover:text-white transition">
+                Privacy
+              </a>
+              <a href="/health" className="hover:text-white transition">
+                Status
+              </a>
+              <span className="font-semibold text-zinc-300">
+                &copy; 2026 KicksVault ID. All Rights Reserved.
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-zinc-800/70 pt-4 text-[11px] text-zinc-500">
+            {FOOTER_LANGUAGES.map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                onClick={() => setActiveLocaleLabel(lang)}
+                className={`transition hover:text-zinc-200 ${
+                  activeLocaleLabel === lang ? "font-bold text-[#ccff00]" : ""
+                }`}
+              >
+                {lang}
+              </button>
+            ))}
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
