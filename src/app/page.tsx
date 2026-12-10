@@ -22,6 +22,8 @@ type CreatedOrder = {
   id: number;
   product_name: string;
   price: number | string;
+  recipient_name?: string;
+  city?: string;
   payment_method: string;
   payment_reference: string;
   status: string;
@@ -37,14 +39,14 @@ const PAYMENT_OPTIONS = [
     detail: "Scan QRIS resmi KicksVault ID menggunakan aplikasi bank atau e-wallet.",
   },
   {
-    id: "Transfer BCA",
-    label: "Transfer BCA",
-    detail: "Transfer manual ke rekening BCA 1234-567-890 a/n KicksVault ID (simulasi).",
-  },
-  {
     id: "Virtual Account",
     label: "Virtual Account",
     detail: "Bayar menggunakan nomor Virtual Account simulasi di bawah ini.",
+  },
+  {
+    id: "Transfer BCA",
+    label: "Transfer BCA",
+    detail: "Transfer manual ke rekening BCA 1234-567-890 a/n KicksVault ID (simulasi).",
   },
 ];
 
@@ -54,7 +56,18 @@ export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("ALL");
   const [user, setUser] = useState<AuthUser | null>(null);
+
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [checkoutStep, setCheckoutStep] = useState<"shipping" | "payment">(
+    "shipping"
+  );
+
+  const [recipientName, setRecipientName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [shippingAddress, setShippingAddress] = useState("");
+  const [city, setCity] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+
   const [paymentMethod, setPaymentMethod] = useState("QRIS");
   const [vaNumber, setVaNumber] = useState("");
   const [qrisLoadError, setQrisLoadError] = useState(false);
@@ -66,7 +79,9 @@ export default function HomePage() {
     try {
       const saved = sessionStorage.getItem(SESSION_KEY);
       if (saved) {
-        setUser(JSON.parse(saved));
+        const parsed: AuthUser = JSON.parse(saved);
+        setUser(parsed);
+        setRecipientName(parsed.name || "");
       }
     } catch {
       // ignore invalid session
@@ -139,9 +154,30 @@ export default function HomePage() {
     }
     setOrderError(null);
     setQrisLoadError(false);
+    setCheckoutStep("shipping");
+    if (!recipientName && user.name) {
+      setRecipientName(user.name);
+    }
     setPaymentMethod("QRIS");
     setVaNumber(generateSimVaNumber());
     setSelectedProduct(item);
+  }
+
+  function handleSaveShipping(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setOrderError(null);
+    if (
+      !recipientName.trim() ||
+      !phone.trim() ||
+      !shippingAddress.trim() ||
+      !city.trim()
+    ) {
+      setOrderError(
+        "Lengkapi nama penerima, nomor HP, alamat pengiriman, dan kota."
+      );
+      return;
+    }
+    setCheckoutStep("payment");
   }
 
   async function handleConfirmOrder() {
@@ -160,6 +196,11 @@ export default function HomePage() {
           price: Number(selectedProduct.price),
           customer_name: user.name,
           customer_email: user.email,
+          recipient_name: recipientName,
+          phone,
+          shipping_address: shippingAddress,
+          city,
+          postal_code: postalCode,
           payment_method: paymentMethod,
           payment_reference:
             paymentMethod === "Virtual Account" ? vaNumber : undefined,
@@ -194,6 +235,368 @@ export default function HomePage() {
 
   const activePaymentInfo =
     PAYMENT_OPTIONS.find((opt) => opt.id === paymentMethod) || PAYMENT_OPTIONS[0];
+
+  if (selectedProduct && user) {
+    return (
+      <div className="min-h-screen bg-[#f4f3f1] text-neutral-900 flex flex-col">
+        <header className="border-b border-neutral-200 bg-white">
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setSelectedProduct(null)}
+                className="rounded-full border border-neutral-300 bg-white px-3.5 py-1 text-xs font-bold text-neutral-800 transition hover:border-neutral-950"
+              >
+                &larr; Back
+              </button>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded bg-[#006340] text-xs font-black tracking-tighter text-white">
+                  KV
+                </span>
+                <span className="text-base font-extrabold tracking-tight text-neutral-950">
+                  KicksVault <span className="text-[#006340]">Checkout</span>
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 text-xs font-bold">
+              <span
+                className={`rounded-full px-3 py-1 ${
+                  checkoutStep === "shipping"
+                    ? "bg-neutral-950 text-white"
+                    : "bg-[#006340]/10 text-[#006340]"
+                }`}
+              >
+                1. Shipping
+              </span>
+              <span className="text-neutral-300">&rarr;</span>
+              <span
+                className={`rounded-full px-3 py-1 ${
+                  checkoutStep === "payment"
+                    ? "bg-neutral-950 text-white"
+                    : "bg-neutral-200 text-neutral-500"
+                }`}
+              >
+                2. Payment
+              </span>
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 gap-8 px-4 py-8 sm:px-6 lg:grid-cols-12">
+          <section className="lg:col-span-6 flex flex-col justify-between rounded-xl border border-neutral-200 bg-white p-6">
+            <div>
+              <div className="text-center">
+                <h2 className="text-xl font-extrabold tracking-tight text-neutral-950">
+                  {selectedProduct.name}
+                </h2>
+                <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                  <span
+                    className={`inline-flex items-center rounded border px-2.5 py-0.5 text-[11px] font-extrabold ${getConditionBadge(
+                      selectedProduct.condition_type
+                    )}`}
+                  >
+                    {selectedProduct.condition_type?.toUpperCase() || "BNIB"}{" "}
+                    &bull; Verified
+                  </span>
+                  {selectedProduct.description && (
+                    <span className="rounded border border-neutral-200 bg-[#f4f3f1] px-2.5 py-0.5 text-[11px] font-bold text-neutral-700">
+                      {selectedProduct.description}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-6 flex h-64 items-center justify-center rounded-xl border border-neutral-200 bg-[#f4f3f1] px-6 text-center">
+                <div>
+                  <span className="block text-[11px] font-extrabold uppercase tracking-widest text-[#006340]">
+                    KicksVault Verified Item
+                  </span>
+                  <span className="mt-2 block text-lg font-black uppercase tracking-wider text-neutral-800">
+                    {selectedProduct.name}
+                  </span>
+                  <span className="mt-1 block text-xs font-medium text-neutral-500">
+                    #{String(selectedProduct.id).padStart(3, "0")}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 space-y-2 border-t border-neutral-200 pt-4 text-xs">
+              <div className="flex justify-between text-neutral-600">
+                <span>Harga Item</span>
+                <span className="font-bold text-neutral-900">
+                  {formatRupiah(selectedProduct.price)}
+                </span>
+              </div>
+              <div className="flex justify-between text-neutral-600">
+                <span>Biaya Verifikasi &amp; Handling</span>
+                <span className="font-bold text-[#006340]">Gratis</span>
+              </div>
+              <div className="flex items-center justify-between border-t border-neutral-100 pt-3">
+                <span className="text-xs font-extrabold uppercase tracking-wide text-neutral-900">
+                  Total Pembayaran
+                </span>
+                <span className="text-lg font-black text-[#006340]">
+                  {formatRupiah(selectedProduct.price)}
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <section className="lg:col-span-6">
+            {checkoutStep === "shipping" ? (
+              <div className="rounded-xl border border-neutral-200 bg-white p-6">
+                <h3 className="text-xl font-extrabold tracking-tight text-neutral-950">
+                  Shipping
+                </h3>
+                <p className="mt-1 text-xs text-neutral-500">
+                  Masukkan alamat pengiriman lengkap untuk proses pengantaran
+                  pesanan kamu.
+                </p>
+
+                <form onSubmit={handleSaveShipping} className="mt-5 space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold text-neutral-700">
+                      Nama Penerima *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={recipientName}
+                      onChange={(e) => setRecipientName(e.target.value)}
+                      placeholder="Nama lengkap penerima"
+                      className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-950 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-neutral-700">
+                      Nomor HP / WhatsApp *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="Contoh: 081234567890"
+                      className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-950 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-neutral-700">
+                      Negara
+                    </label>
+                    <input
+                      type="text"
+                      disabled
+                      value="Indonesia"
+                      className="mt-1.5 w-full rounded-md border border-neutral-200 bg-[#f4f3f1] px-3.5 py-2.5 text-sm font-medium text-neutral-600"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-neutral-700">
+                      Alamat Lengkap *
+                    </label>
+                    <textarea
+                      rows={3}
+                      required
+                      value={shippingAddress}
+                      onChange={(e) => setShippingAddress(e.target.value)}
+                      placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan"
+                      className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-950 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-xs font-bold text-neutral-700">
+                        Kota / Kabupaten *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                        placeholder="Contoh: Tangerang Selatan"
+                        className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-950 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-neutral-700">
+                        Kode Pos
+                      </label>
+                      <input
+                        type="text"
+                        value={postalCode}
+                        onChange={(e) => setPostalCode(e.target.value)}
+                        placeholder="Contoh: 15314"
+                        className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-950 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {orderError && (
+                    <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                      {orderError}
+                    </p>
+                  )}
+
+                  <div className="pt-2">
+                    <button
+                      type="submit"
+                      className="w-full rounded-full bg-neutral-950 px-5 py-3 text-sm font-bold text-white transition hover:bg-neutral-800"
+                    >
+                      Save Shipping &amp; Lanjut ke Pembayaran
+                    </button>
+                  </div>
+                </form>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-neutral-200 bg-white p-6">
+                <div className="flex items-start justify-between gap-3 border-b border-neutral-200 pb-4">
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#006340]">
+                      Alamat Pengiriman Tersimpan
+                    </span>
+                    <p className="mt-1 text-sm font-extrabold text-neutral-950">
+                      {recipientName} &bull; {phone}
+                    </p>
+                    <p className="mt-0.5 text-xs text-neutral-600">
+                      {shippingAddress}, {city}
+                      {postalCode ? ` ${postalCode}` : ""}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCheckoutStep("shipping")}
+                    className="rounded-full border border-neutral-300 px-3 py-1 text-xs font-bold text-neutral-700 hover:border-neutral-950"
+                  >
+                    Ubah
+                  </button>
+                </div>
+
+                <div className="mt-5">
+                  <h3 className="text-lg font-extrabold tracking-tight text-neutral-950">
+                    Metode Pembayaran
+                  </h3>
+                  <p className="mt-0.5 text-xs text-neutral-500">
+                    Pilih metode pembayaran untuk menyelesaikan pesanan.
+                  </p>
+
+                  <div className="mt-3 grid grid-cols-3 gap-2">
+                    {PAYMENT_OPTIONS.map((opt) => {
+                      const active = paymentMethod === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setPaymentMethod(opt.id);
+                            if (opt.id === "Virtual Account" && !vaNumber) {
+                              setVaNumber(generateSimVaNumber());
+                            }
+                          }}
+                          className={`rounded-lg border px-3 py-2.5 text-center text-xs font-extrabold transition ${
+                            active
+                              ? "border-[#006340] bg-[#006340]/10 text-[#006340]"
+                              : "border-neutral-300 bg-white text-neutral-700 hover:border-neutral-900"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-3 rounded-lg border border-neutral-200 bg-[#f4f3f1] p-4 text-xs text-neutral-700">
+                    <p className="font-medium text-neutral-600">
+                      {activePaymentInfo.detail}
+                    </p>
+
+                    {paymentMethod === "QRIS" && (
+                      <div className="mt-3 flex flex-col items-center rounded-lg border border-neutral-200 bg-white p-4">
+                        {!qrisLoadError ? (
+                          <img
+                            src={QRIS_IMAGE_SRC}
+                            alt="QRIS KicksVault ID"
+                            onError={() => setQrisLoadError(true)}
+                            className="h-52 w-52 object-contain"
+                          />
+                        ) : (
+                          <p className="py-8 text-center text-xs font-medium text-neutral-500">
+                            File{" "}
+                            <span className="font-bold text-neutral-800">
+                              public/qris-kicksvault.png
+                            </span>{" "}
+                            belum terbaca.
+                          </p>
+                        )}
+                        <span className="mt-2.5 text-[11px] font-bold uppercase tracking-wider text-neutral-600">
+                          Scan QRIS &bull; {formatRupiah(selectedProduct.price)}
+                        </span>
+                      </div>
+                    )}
+
+                    {paymentMethod === "Virtual Account" && (
+                      <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-white px-3.5 py-3">
+                        <div>
+                          <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                            Nomor Virtual Account (Simulasi)
+                          </span>
+                          <span className="mt-0.5 block font-mono text-base font-black tracking-wider text-neutral-950">
+                            {vaNumber}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setVaNumber(generateSimVaNumber())}
+                          className="rounded border border-neutral-300 bg-[#f4f3f1] px-2.5 py-1 text-[11px] font-bold text-neutral-700 hover:border-neutral-950"
+                        >
+                          No. Baru
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {orderError && (
+                    <p className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                      {orderError}
+                    </p>
+                  )}
+
+                  <div className="mt-5 flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={ordering}
+                      onClick={() => setCheckoutStep("shipping")}
+                      className="rounded-full border border-neutral-300 bg-white px-4 py-2.5 text-xs font-bold text-neutral-700 hover:border-neutral-950 disabled:opacity-60"
+                    >
+                      &larr; Shipping
+                    </button>
+                    <button
+                      type="button"
+                      disabled={ordering}
+                      onClick={handleConfirmOrder}
+                      className="flex-1 rounded-full bg-[#006340] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#004f33] disabled:opacity-60"
+                    >
+                      {ordering
+                        ? "Menyimpan Pesanan..."
+                        : `Konfirmasi & Bayar (${formatRupiah(
+                            selectedProduct.price
+                          )})`}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </section>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#f4f3f1] text-neutral-900 flex flex-col">
@@ -317,10 +720,20 @@ export default function HomePage() {
           <div className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-[#006340]/30 bg-[#006340]/10 px-4 py-3 text-xs text-[#006340]">
             <div>
               <p className="font-extrabold">
-                Order #{String(lastOrder.id).padStart(4, "0")} tersimpan ke database — {lastOrder.product_name} ({formatRupiah(lastOrder.price)})
+                Order #{String(lastOrder.id).padStart(4, "0")} tersimpan —{" "}
+                {lastOrder.product_name} ({formatRupiah(lastOrder.price)})
               </p>
               <p className="mt-0.5 font-medium">
-                Metode: <span className="font-bold">{lastOrder.payment_method}</span> &bull; Ref/VA: <span className="font-bold">{lastOrder.payment_reference}</span> &bull; Status: <span className="font-bold">{lastOrder.status}</span>
+                Penerima:{" "}
+                <span className="font-bold">
+                  {lastOrder.recipient_name} ({lastOrder.city})
+                </span>{" "}
+                &bull; Metode:{" "}
+                <span className="font-bold">{lastOrder.payment_method}</span>{" "}
+                &bull; Ref/VA:{" "}
+                <span className="font-bold">{lastOrder.payment_reference}</span>{" "}
+                &bull; Status:{" "}
+                <span className="font-bold">{lastOrder.status}</span>
               </p>
             </div>
             <button
@@ -420,162 +833,6 @@ export default function HomePage() {
           </div>
         )}
       </main>
-
-      {selectedProduct && user && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-neutral-950/50 px-4 py-6 overflow-y-auto">
-          <div className="w-full max-w-md rounded-lg border border-neutral-200 bg-white p-6 shadow-lg">
-            <div className="flex items-start justify-between gap-3 border-b border-neutral-200 pb-3.5">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#006340]">
-                  Checkout &amp; Pembayaran
-                </span>
-                <h3 className="mt-0.5 text-lg font-extrabold text-neutral-950">
-                  {selectedProduct.name}
-                </h3>
-              </div>
-              <span
-                className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-extrabold ${getConditionBadge(
-                  selectedProduct.condition_type
-                )}`}
-              >
-                {selectedProduct.condition_type?.toUpperCase() || "BNIB"}
-              </span>
-            </div>
-
-            <div className="mt-4 space-y-3 text-xs">
-              <div className="flex justify-between gap-2">
-                <span className="font-semibold text-neutral-500">Pembeli</span>
-                <span className="font-bold text-neutral-900">
-                  {user.name} ({user.email})
-                </span>
-              </div>
-
-              {selectedProduct.description && (
-                <div className="flex justify-between gap-4">
-                  <span className="font-semibold text-neutral-500">Detail</span>
-                  <span className="text-right font-medium text-neutral-700">
-                    {selectedProduct.description}
-                  </span>
-                </div>
-              )}
-
-              <div>
-                <label className="block font-bold uppercase tracking-wide text-neutral-700">
-                  Metode Pembayaran
-                </label>
-                <div className="mt-1.5 grid grid-cols-3 gap-2">
-                  {PAYMENT_OPTIONS.map((opt) => {
-                    const active = paymentMethod === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => {
-                          setPaymentMethod(opt.id);
-                          if (opt.id === "Virtual Account" && !vaNumber) {
-                            setVaNumber(generateSimVaNumber());
-                          }
-                        }}
-                        className={`rounded-md border px-2.5 py-2 text-center text-[11px] font-extrabold transition ${
-                          active
-                            ? "border-[#006340] bg-[#006340]/10 text-[#006340]"
-                            : "border-neutral-300 bg-white text-neutral-700 hover:border-neutral-900"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="mt-2.5 rounded-md border border-neutral-200 bg-[#f4f3f1] p-3 text-[11px] text-neutral-700">
-                  <p className="font-medium text-neutral-600">
-                    {activePaymentInfo.detail}
-                  </p>
-
-                  {paymentMethod === "QRIS" && (
-                    <div className="mt-2.5 flex flex-col items-center rounded-md border border-neutral-200 bg-white p-3">
-                      {!qrisLoadError ? (
-                        <img
-                          src={QRIS_IMAGE_SRC}
-                          alt="QRIS KicksVault ID"
-                          onError={() => setQrisLoadError(true)}
-                          className="h-44 w-44 object-contain"
-                        />
-                      ) : (
-                        <p className="py-6 text-center text-[11px] font-medium text-neutral-500">
-                          Letakkan file QRIS aslimu di{" "}
-                          <span className="font-bold text-neutral-800">
-                            public/qris-kicksvault.png
-                          </span>{" "}
-                          agar tampil otomatis di sini.
-                        </p>
-                      )}
-                      <span className="mt-2 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
-                        Scan QRIS &bull; Nominal {formatRupiah(selectedProduct.price)}
-                      </span>
-                    </div>
-                  )}
-
-                  {paymentMethod === "Virtual Account" && (
-                    <div className="mt-2.5 flex items-center justify-between gap-2 rounded-md border border-neutral-200 bg-white px-3 py-2.5">
-                      <div>
-                        <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                          Nomor Virtual Account (Simulasi)
-                        </span>
-                        <span className="mt-0.5 block font-mono text-sm font-black tracking-wider text-neutral-950">
-                          {vaNumber}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setVaNumber(generateSimVaNumber())}
-                        className="rounded border border-neutral-300 bg-[#f4f3f1] px-2.5 py-1 text-[10px] font-bold text-neutral-700 hover:border-neutral-950"
-                      >
-                        No. Baru
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between border-t border-neutral-100 pt-3">
-                <span className="font-bold uppercase tracking-wide text-neutral-600">
-                  Total Pembayaran
-                </span>
-                <span className="text-base font-black text-[#006340]">
-                  {formatRupiah(selectedProduct.price)}
-                </span>
-              </div>
-
-              {orderError && (
-                <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
-                  {orderError}
-                </p>
-              )}
-            </div>
-
-            <div className="mt-5 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                disabled={ordering}
-                onClick={() => setSelectedProduct(null)}
-                className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-xs font-bold text-neutral-700 transition hover:border-neutral-950 disabled:opacity-60"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                disabled={ordering}
-                onClick={handleConfirmOrder}
-                className="rounded-md bg-[#006340] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#004f33] disabled:opacity-60"
-              >
-                {ordering ? "Memproses..." : `Bayar via ${paymentMethod}`}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

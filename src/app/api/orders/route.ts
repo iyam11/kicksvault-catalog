@@ -17,11 +17,24 @@ async function ensureOrdersTable() {
       price BIGINT NOT NULL,
       customer_name VARCHAR(120) NOT NULL,
       customer_email VARCHAR(160) NOT NULL,
+      recipient_name VARCHAR(120),
+      phone VARCHAR(40),
+      shipping_address TEXT,
+      city VARCHAR(80),
+      postal_code VARCHAR(20),
       payment_method VARCHAR(40) NOT NULL,
       payment_reference VARCHAR(60) NOT NULL,
       status VARCHAR(30) NOT NULL DEFAULT 'Menunggu Pembayaran (Simulasi)',
       created_at TIMESTAMP DEFAULT NOW()
     );
+  `);
+  await pool.query(`
+    ALTER TABLE orders
+    ADD COLUMN IF NOT EXISTS recipient_name VARCHAR(120),
+    ADD COLUMN IF NOT EXISTS phone VARCHAR(40),
+    ADD COLUMN IF NOT EXISTS shipping_address TEXT,
+    ADD COLUMN IF NOT EXISTS city VARCHAR(80),
+    ADD COLUMN IF NOT EXISTS postal_code VARCHAR(20);
   `);
 }
 
@@ -29,7 +42,7 @@ export async function GET() {
   try {
     await ensureOrdersTable();
     const result = await pool.query(
-      `SELECT id, product_id, product_name, condition_type, price, customer_name, customer_email, payment_method, payment_reference, status, created_at
+      `SELECT id, product_id, product_name, condition_type, price, customer_name, customer_email, recipient_name, phone, shipping_address, city, postal_code, payment_method, payment_reference, status, created_at
        FROM orders
        ORDER BY id DESC`
     );
@@ -54,6 +67,11 @@ export async function POST(request: Request) {
     const price = Number(body.price);
     const customerName = String(body.customer_name || "").trim();
     const customerEmail = String(body.customer_email || "").trim().toLowerCase();
+    const recipientName = String(body.recipient_name || customerName).trim();
+    const phone = String(body.phone || "").trim();
+    const shippingAddress = String(body.shipping_address || "").trim();
+    const city = String(body.city || "").trim();
+    const postalCode = String(body.postal_code || "").trim();
     const paymentMethod = String(body.payment_method || "QRIS").trim();
     const customRef = String(body.payment_reference || "").trim();
 
@@ -67,6 +85,13 @@ export async function POST(request: Request) {
     if (!customerName || !customerEmail) {
       return NextResponse.json(
         { error: "Data customer wajib diisi sebelum memesan." },
+        { status: 400 }
+      );
+    }
+
+    if (!recipientName || !phone || !shippingAddress || !city) {
+      return NextResponse.json(
+        { error: "Lengkapi nama penerima, nomor HP, alamat, dan kota pengiriman." },
         { status: 400 }
       );
     }
@@ -85,10 +110,12 @@ export async function POST(request: Request) {
     const inserted = await pool.query(
       `INSERT INTO orders (
          product_id, product_name, condition_type, price,
-         customer_name, customer_email, payment_method, payment_reference, status
+         customer_name, customer_email, recipient_name, phone,
+         shipping_address, city, postal_code,
+         payment_method, payment_reference, status
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       RETURNING id, product_id, product_name, condition_type, price, customer_name, customer_email, payment_method, payment_reference, status, created_at`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+       RETURNING id, product_id, product_name, condition_type, price, customer_name, customer_email, recipient_name, phone, shipping_address, city, postal_code, payment_method, payment_reference, status, created_at`,
       [
         productId,
         productName,
@@ -96,6 +123,11 @@ export async function POST(request: Request) {
         price,
         customerName,
         customerEmail,
+        recipientName,
+        phone,
+        shippingAddress,
+        city,
+        postalCode,
         paymentMethod,
         paymentReference,
         "Lunas (Simulasi)",
