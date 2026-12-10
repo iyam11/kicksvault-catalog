@@ -15,6 +15,7 @@ type AuthUser = {
   id: number;
   name: string;
   email: string;
+  role?: string;
 };
 
 const CONDITION_OPTIONS = [
@@ -52,7 +53,12 @@ export default function AdminPage() {
     try {
       const saved = sessionStorage.getItem(SESSION_KEY);
       if (saved) {
-        setUser(JSON.parse(saved));
+        const parsed: AuthUser = JSON.parse(saved);
+        if (parsed.role === "admin") {
+          setUser(parsed);
+        } else {
+          sessionStorage.removeItem(SESSION_KEY);
+        }
       }
     } catch {
       // ignore invalid session
@@ -95,6 +101,7 @@ export default function AdminPage() {
           action: "login",
           email: authEmail,
           password: authPassword,
+          requiredRole: "admin",
         }),
       });
       const data = await res.json();
@@ -218,7 +225,7 @@ export default function AdminPage() {
                 Log In Pengelola Katalog
               </h1>
               <p className="mt-0.5 text-xs text-neutral-500">
-                Masuk dengan akun pengelola untuk menambah dan memantau inventaris.
+                Masuk dengan akun berstatus admin untuk mengelola inventaris.
               </p>
             </div>
 

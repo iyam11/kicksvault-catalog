@@ -19,8 +19,19 @@ async function ensureUsersTable() {
       name VARCHAR(120) NOT NULL,
       email VARCHAR(160) UNIQUE NOT NULL,
       password_hash TEXT NOT NULL,
+      role VARCHAR(20) NOT NULL DEFAULT 'customer',
       created_at TIMESTAMP DEFAULT NOW()
     );
+  `);
+  await pool.query(`
+    ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'customer';
+  `);
+  // Pastikan akun admin utama kamu tetap punya role admin
+  await pool.query(`
+    UPDATE users
+    SET role = 'admin'
+    WHERE email = 'iyamganteng1@gmail.com' AND role <> 'admin';
   `);
 }
 
@@ -31,6 +42,9 @@ export async function POST(request: Request) {
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
     const name = String(body.name || "").trim();
+    const requiredRole = body.requiredRole
+      ? String(body.requiredRole).toLowerCase()
+      : null;
 
     if (!email || !password) {
       return NextResponse.json(
@@ -62,16 +76,19 @@ export async function POST(request: Request) {
       );
       if (existing.rows.length > 0) {
         return NextResponse.json(
-          { error: "Email sudah terdaftar. Silakan Log In." },
+          { error: "Email sudah terdaftar. Silakan Sign In." },
           { status: 409 }
         );
       }
 
+      const defaultRole =
+        email === "iyamganteng1@gmail.com" ? "admin" : "customer";
+
       const inserted = await pool.query(
-        `INSERT INTO users (name, email, password_hash)
-         VALUES ($1, $2, $3)
-         RETURNING id, name, email`,
-        [name, email, hashPassword(password)]
+        `INSERT INTO users (name, email, password_hash, role)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, name, email, role`,
+        [name, email, hashPassword(password), defaultRole]
       );
 
       return NextResponse.json({
@@ -82,7 +99,7 @@ export async function POST(request: Request) {
 
     if (action === "login") {
       const found = await pool.query(
-        "SELECT id, name, email, password_hash FROM users WHERE email = $1 LIMIT 1",
+        "SELECT id, name, email, password_hash, role FROM users WHERE email = $1 LIMIT 1",
         [email]
       );
 
@@ -101,11 +118,24 @@ export async function POST(request: Request) {
         );
       }
 
+      const userRole = String(userRow.role || "customer").toLowerCase();
+
+      if (requiredRole && userRole !== requiredRole) {
+        return NextResponse.json(
+          {
+            error:
+              "Akses ditolak. Akun ini terdaftar sebagai customer dan tidak memiliki hak akses admin.",
+          },
+          { status: 403 }
+        );
+      }
+
       return NextResponse.json({
         user: {
           id: userRow.id,
           name: userRow.name,
           email: userRow.email,
+          role: userRole,
         },
         message: "Login berhasil.",
       });
