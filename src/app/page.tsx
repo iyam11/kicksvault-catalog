@@ -629,7 +629,7 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-[#0e0f12] text-zinc-100 flex flex-col">
       <header className="sticky top-0 z-20 border-b border-zinc-800 bg-[#16181d]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-[#007bff] text-sm font-black tracking-tighter text-white">
@@ -743,7 +743,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6">
         {lastOrder && (
           <div className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-[#ccff00]/40 bg-[#ccff00]/10 px-4 py-3 text-xs text-[#ccff00]">
             <div>
@@ -780,8 +780,8 @@ export default function HomePage() {
           </div>
         )}
 
-        <section className="mb-5 overflow-hidden rounded-xl border border-zinc-800 bg-[#16181d]">
-          <div className="relative h-44 w-full sm:h-64 md:h-72">
+        <section className="mb-4 overflow-hidden rounded-xl border border-zinc-800 bg-[#16181d]">
+          <div className="relative h-40 w-full sm:h-52 md:h-60">
             {!bannerLoadError ? (
               <img
                 src={HERO_BANNER_SRC}
@@ -828,9 +828,9 @@ export default function HomePage() {
           </div>
         </section>
 
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-3">
-          <div className="flex items-baseline gap-3">
-            <h2 className="text-lg font-black tracking-tight text-white">
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-2.5">
+          <div className="flex items-baseline gap-2.5">
+            <h2 className="text-base font-black tracking-tight text-white">
               {selectedFilter === "ALL"
                 ? "Trending Pairs"
                 : selectedFilter === "BNIB"
@@ -844,20 +844,18 @@ export default function HomePage() {
             </span>
           </div>
 
-          <div className="flex items-center gap-2 text-[11px] font-bold">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ccff00]/30 bg-[#ccff00]/10 px-3 py-1 text-[#ccff00]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#ccff00]" />
-              100% Verified Listing
-            </span>
-          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ccff00]/30 bg-[#ccff00]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#ccff00]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#ccff00]" />
+            100% Verified Listing
+          </span>
         </div>
 
         {loading ? (
-          <div className="rounded-lg border border-zinc-800 bg-[#16181d] p-12 text-center text-sm font-medium text-zinc-400">
+          <div className="rounded-lg border border-zinc-800 bg-[#16181d] p-10 text-center text-xs font-medium text-zinc-400">
             Memuat katalog sepatu dari database...
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="rounded-lg border border-zinc-800 bg-[#16181d] p-12 text-center">
+          <div className="rounded-lg border border-zinc-800 bg-[#16181d] p-10 text-center">
             <p className="text-sm font-bold text-zinc-200">
               Belum ada sepatu yang cocok
             </p>
@@ -866,7 +864,7 @@ export default function HomePage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {filteredProducts.map((item) => {
               const stockCount = getStockCount(item);
               const isOutOfStock = stockCount <= 0;
@@ -874,20 +872,20 @@ export default function HomePage() {
               return (
                 <article
                   key={item.id}
-                  className="group flex flex-col justify-between rounded-lg border border-zinc-800 bg-[#16181d] p-4 transition hover:border-[#007bff]"
+                  className="group flex flex-col justify-between rounded-lg border border-zinc-800 bg-[#16181d] p-3 transition hover:border-[#007bff]"
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div className="flex items-center gap-1">
                         <span
-                          className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-extrabold tracking-wide ${getConditionBadge(
+                          className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide ${getConditionBadge(
                             item.condition_type
                           )}`}
                         >
                           {item.condition_type?.toUpperCase() || "BNIB"}
                         </span>
                         <span
-                          className={`inline-flex items-center rounded border px-2 py-0.5 text-[10px] font-bold ${
+                          className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-bold ${
                             isOutOfStock
                               ? "border-red-500/40 bg-red-950/50 text-red-300"
                               : "border-zinc-700 bg-[#1f232b] text-zinc-300"
@@ -896,12 +894,12 @@ export default function HomePage() {
                           {isOutOfStock ? "Habis" : `Stok ${stockCount}`}
                         </span>
                       </div>
-                      <span className="text-[11px] font-semibold text-zinc-500">
+                      <span className="text-[10px] font-semibold text-zinc-500">
                         #{String(item.id).padStart(3, "0")}
                       </span>
                     </div>
 
-                    <div className="mt-3 flex h-32 items-center justify-center overflow-hidden rounded-md border border-zinc-800 bg-[#0e0f12] px-3 text-center">
+                    <div className="mt-2.5 flex h-24 items-center justify-center overflow-hidden rounded-md bg-white p-2 text-center">
                       {item.image_url ? (
                         <img
                           src={item.image_url}
@@ -909,29 +907,29 @@ export default function HomePage() {
                           className="h-full w-full object-contain transition duration-200 group-hover:scale-105"
                         />
                       ) : (
-                        <span className="text-xs font-black uppercase tracking-widest text-zinc-500 group-hover:text-zinc-200 transition">
+                        <span className="text-[11px] font-black uppercase tracking-wider text-zinc-700">
                           {item.name}
                         </span>
                       )}
                     </div>
 
-                    <h3 className="mt-3 text-sm font-extrabold text-white line-clamp-2">
+                    <h3 className="mt-2.5 text-xs font-extrabold text-white line-clamp-1">
                       {item.name}
                     </h3>
 
                     {item.description && (
-                      <p className="mt-1 text-xs text-zinc-400 line-clamp-2">
+                      <p className="mt-0.5 text-[11px] text-zinc-400 line-clamp-1">
                         {item.description}
                       </p>
                     )}
                   </div>
 
-                  <div className="mt-4 flex items-end justify-between gap-2 border-t border-zinc-800 pt-3">
-                    <div>
-                      <span className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                        Lowest Ask / Harga
+                  <div className="mt-3 flex items-center justify-between gap-1.5 border-t border-zinc-800 pt-2.5">
+                    <div className="min-w-0">
+                      <span className="block text-[9px] font-bold uppercase tracking-wider text-zinc-500">
+                        Harga
                       </span>
-                      <span className="mt-0.5 block text-base font-black text-[#ccff00]">
+                      <span className="block truncate text-xs font-black text-[#ccff00] sm:text-sm">
                         {formatRupiah(item.price)}
                       </span>
                     </div>
@@ -939,7 +937,7 @@ export default function HomePage() {
                       type="button"
                       disabled={isOutOfStock}
                       onClick={() => handleBuy(item)}
-                      className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
+                      className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
                         isOutOfStock
                           ? "cursor-not-allowed bg-zinc-800 text-zinc-500"
                           : "bg-[#007bff] text-white hover:bg-[#0062cc]"
