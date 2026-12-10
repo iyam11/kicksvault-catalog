@@ -33,4 +33,16 @@ export async function ensureProductsTable(): Promise<void> {
   await pool.query(`
     ALTER TABLE products ADD COLUMN IF NOT EXISTS condition_type TEXT
   `);
+  await pool.query(`
+    DO $$
+    BEGIN
+      IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'products' AND column_name = 'condition'
+      ) THEN
+        ALTER TABLE products ALTER COLUMN condition DROP NOT NULL;
+      END IF;
+    END
+    $$;
+  `);
 }
