@@ -780,7 +780,6 @@ export default function HomePage() {
           </div>
         )}
 
-        {/* Hero Banner Gede */}
         <section className="mb-5 overflow-hidden rounded-xl border border-zinc-800 bg-[#16181d]">
           <div className="relative h-44 w-full sm:h-64 md:h-72">
             {!bannerLoadError ? (
@@ -829,19 +828,28 @@ export default function HomePage() {
           </div>
         </section>
 
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-800 bg-[#16181d] px-5 py-3.5">
-          <div>
-            <h2 className="text-base font-extrabold tracking-tight text-white">
-              Katalog Sepatu Tersedia
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-3">
+          <div className="flex items-baseline gap-3">
+            <h2 className="text-lg font-black tracking-tight text-white">
+              {selectedFilter === "ALL"
+                ? "Trending Pairs"
+                : selectedFilter === "BNIB"
+                ? "BNIB Drops"
+                : selectedFilter === "NEW"
+                ? "New Arrivals"
+                : "Second / Pre-Loved Vault"}
             </h2>
-            <p className="text-xs text-zinc-400">
-              Menampilkan {filteredProducts.length} dari {products.length} item
-              tersimpan
-            </p>
+            <span className="text-xs font-medium text-zinc-400">
+              {filteredProducts.length} dari {products.length} item
+            </span>
           </div>
-          <span className="rounded border border-zinc-700 bg-[#1f232b] px-2.5 py-1 text-xs font-bold text-[#ccff00]">
-            100% Verified Listing
-          </span>
+
+          <div className="flex items-center gap-2 text-[11px] font-bold">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ccff00]/30 bg-[#ccff00]/10 px-3 py-1 text-[#ccff00]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#ccff00]" />
+              100% Verified Listing
+            </span>
+          </div>
         </div>
 
         {loading ? (
