@@ -11,13 +11,31 @@ type Product = {
   created_at?: string;
 };
 
+type AuthUser = {
+  id: number;
+  name: string;
+  email: string;
+};
+
 const CONDITION_OPTIONS = [
   { value: "BNIB", label: "BNIB (Brand New In Box)" },
   { value: "New", label: "New (No Box / With Tag)" },
   { value: "Second", label: "Second (Pre-loved)" },
 ];
 
+const SESSION_KEY = "kv_admin_user";
+
 export default function AdminPage() {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  const [authTab, setAuthTab] = useState<"login" | "register">("login");
+  const [authName, setAuthName] = useState("");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState("");
+
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -31,6 +49,19 @@ export default function AdminPage() {
     type: "success" | "error";
     text: string;
   } | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(SESSION_KEY);
+      if (saved) {
+        setUser(JSON.parse(saved));
+      }
+    } catch {
+      // ignore invalid session
+    } finally {
+      setCheckingSession(false);
+    }
+  }, []);
 
   async function fetchProducts() {
     try {
@@ -48,8 +79,54 @@ export default function AdminPage() {
   }
 
   useEffect(() => {
-    fetchProducts();
-  }, []);
+    if (user) {
+      fetchProducts();
+    }
+  }, [user]);
+
+  async function handleAuthSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setAuthError("");
+    setAuthLoading(true);
+
+    try {
+      const res = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: authTab,
+          name: authTab === "register" ? authName : undefined,
+          email: authEmail,
+          password: authPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Gagal memproses autentikasi.");
+      }
+
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(data.user));
+      setUser(data.user);
+      setAuthName("");
+      setAuthEmail("");
+      setAuthPassword("");
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : "Terjadi kesalahan saat masuk."
+      );
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  function handleLogout() {
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+    } catch {
+      // ignore storage error
+    }
+    setUser(null);
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -99,6 +176,145 @@ export default function AdminPage() {
     }).format(num);
   }
 
+  if (checkingSession) {
+    return (
+      <div className="min-h-screen bg-[#f4f3f1] flex items-center justify-center text-xs font-medium text-neutral-500">
+        Memuat sesi...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-[#f4f3f1] text-neutral-900 flex flex-col">
+        <header className="border-b border-neutral-200 bg-white">
+          <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
+            <a href="/" className="flex items-center gap-2.5">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-[#006340] text-sm font-black tracking-tighter text-white">
+                KV
+              </span>
+              <div>
+                <span className="block text-lg font-extrabold tracking-tight text-neutral-950 leading-none">
+                  KicksVault <span className="text-[#006340]">ID</span>
+                </span>
+                <span className="text-[11px] font-medium text-neutral-500">
+                  Admin &amp; Seller Portal
+                </span>
+              </div>
+            </a>
+
+            <a
+              href="/"
+              className="text-xs font-bold text-neutral-700 hover:text-neutral-950"
+            >
+              &larr; Kembali ke Katalog
+            </a>
+          </div>
+        </header>
+
+        <main className="flex flex-1 items-center justify-center px-4 py-10">
+          <div className="w-full max-w-md rounded-lg border border-neutral-200 bg-white p-6 shadow-xs">
+            <div className="grid grid-cols-2 border-b border-neutral-200">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthTab("login");
+                  setAuthError("");
+                }}
+                className={`pb-3 text-center text-sm font-extrabold transition border-b-2 ${
+                  authTab === "login"
+                    ? "border-neutral-950 text-neutral-950"
+                    : "border-transparent text-neutral-400 hover:text-neutral-700"
+                }`}
+              >
+                Log In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthTab("register");
+                  setAuthError("");
+                }}
+                className={`pb-3 text-center text-sm font-extrabold transition border-b-2 ${
+                  authTab === "register"
+                    ? "border-neutral-950 text-neutral-950"
+                    : "border-transparent text-neutral-400 hover:text-neutral-700"
+                }`}
+              >
+                Sign Up
+              </button>
+            </div>
+
+            <form onSubmit={handleAuthSubmit} className="mt-5 space-y-4">
+              {authTab === "register" && (
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-neutral-700">
+                    Nama Lengkap
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={authName}
+                    onChange={(e) => setAuthName(e.target.value)}
+                    placeholder="Contoh: Ilham Ardiansyah"
+                    className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#006340] focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wide text-neutral-700">
+                  Alamat Email
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={authEmail}
+                  onChange={(e) => setAuthEmail(e.target.value)}
+                  placeholder="nama@email.com"
+                  className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#006340] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wide text-neutral-700">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={authPassword}
+                  onChange={(e) => setAuthPassword(e.target.value)}
+                  placeholder="Minimal 6 karakter"
+                  className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#006340] focus:outline-none"
+                />
+              </div>
+
+              {authError && (
+                <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                  {authError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full rounded-md bg-neutral-950 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {authLoading
+                  ? "Memproses..."
+                  : authTab === "login"
+                  ? "Log In"
+                  : "Sign Up"}
+              </button>
+            </form>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#f4f3f1] text-neutral-900 flex flex-col">
       <header className="sticky top-0 z-20 border-b border-neutral-200 bg-white">
@@ -112,17 +328,26 @@ export default function AdminPage() {
                 KicksVault <span className="text-[#006340]">Admin</span>
               </h1>
               <p className="text-[11px] font-medium text-neutral-500">
-                Inventory &amp; Catalog Management
+                Masuk sebagai {user.name} ({user.email})
               </p>
             </div>
           </div>
 
-          <a
-            href="/"
-            className="inline-flex items-center rounded-full border border-neutral-300 bg-white px-4 py-1.5 text-xs font-bold text-neutral-900 transition hover:border-neutral-950"
-          >
-            &larr; Kembali ke Katalog Publik
-          </a>
+          <div className="flex items-center gap-2">
+            <a
+              href="/"
+              className="inline-flex items-center rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-bold text-neutral-900 transition hover:border-neutral-950"
+            >
+              &larr; Katalog Publik
+            </a>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-neutral-800"
+            >
+              Log Out
+            </button>
+          </div>
         </div>
       </header>
 

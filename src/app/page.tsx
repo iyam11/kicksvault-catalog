@@ -95,7 +95,7 @@ export default function HomePage() {
                 href="/admin"
                 className="rounded-full bg-neutral-950 px-3 py-1 text-xs font-bold text-white"
               >
-                Admin
+                Login
               </a>
             </div>
           </div>
@@ -124,7 +124,7 @@ export default function HomePage() {
               href="/admin"
               className="inline-flex items-center rounded-full bg-neutral-950 px-4 py-1.5 text-xs font-bold text-white transition hover:bg-neutral-800"
             >
-              Kelola Katalog
+              Login
             </a>
           </div>
         </div>
