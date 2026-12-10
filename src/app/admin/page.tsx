@@ -11,6 +11,24 @@ type Product = {
   created_at?: string;
 };
 
+type OrderItem = {
+  id: number;
+  product_name: string;
+  condition_type: string;
+  price: number | string;
+  customer_name: string;
+  customer_email: string;
+  recipient_name?: string | null;
+  phone?: string | null;
+  shipping_address?: string | null;
+  city?: string | null;
+  postal_code?: string | null;
+  payment_method: string;
+  payment_reference: string;
+  status: string;
+  created_at?: string;
+};
+
 type AuthUser = {
   id: number;
   name: string;
@@ -36,6 +54,7 @@ export default function AdminPage() {
   const [authError, setAuthError] = useState("");
 
   const [products, setProducts] = useState<Product[]>([]);
+  const [orders, setOrders] = useState<OrderItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
@@ -67,13 +86,23 @@ export default function AdminPage() {
     }
   }, []);
 
-  async function fetchProducts() {
+  async function fetchAdminData() {
     try {
       setLoading(true);
-      const res = await fetch("/api/products", { cache: "no-store" });
-      const data = await res.json();
-      if (res.ok && Array.isArray(data.products)) {
-        setProducts(data.products);
+      const [prodRes, ordRes] = await Promise.all([
+        fetch("/api/products", { cache: "no-store" }),
+        fetch("/api/orders", { cache: "no-store" }),
+      ]);
+      const [prodData, ordData] = await Promise.all([
+        prodRes.json(),
+        ordRes.json(),
+      ]);
+
+      if (prodRes.ok && Array.isArray(prodData.products)) {
+        setProducts(prodData.products);
+      }
+      if (ordRes.ok && Array.isArray(ordData.orders)) {
+        setOrders(ordData.orders);
       }
     } catch {
       // ignore initial fetch error
@@ -84,7 +113,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (user) {
-      fetchProducts();
+      fetchAdminData();
     }
   }, [user]);
 
@@ -158,7 +187,7 @@ export default function AdminPage() {
         type: "success",
         text: "Produk sepatu berhasil ditambahkan ke katalog publik.",
       });
-      await fetchProducts();
+      await fetchAdminData();
     } catch (err) {
       setMessage({
         type: "error",
@@ -300,7 +329,7 @@ export default function AdminPage() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:px-6">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <section className="lg:col-span-5">
             <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-xs">
@@ -456,6 +485,93 @@ export default function AdminPage() {
             </div>
           </section>
         </div>
+
+        <section className="rounded-lg border border-neutral-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between border-b border-neutral-200 pb-3.5">
+            <div>
+              <h2 className="text-base font-extrabold text-neutral-950">
+                Pesanan Masuk (Orders)
+              </h2>
+              <p className="text-xs text-neutral-500">
+                Total {orders.length} transaksi tercatat dari checkout customer
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={fetchAdminData}
+              className="rounded-md border border-neutral-300 bg-[#f4f3f1] px-3 py-1.5 text-xs font-bold text-neutral-800 hover:border-neutral-950"
+            >
+              Refresh
+            </button>
+          </div>
+
+          {loading ? (
+            <p className="py-8 text-center text-xs text-neutral-500">
+              Memuat daftar pesanan...
+            </p>
+          ) : orders.length === 0 ? (
+            <p className="py-8 text-center text-xs text-neutral-500">
+              Belum ada pesanan masuk.
+            </p>
+          ) : (
+            <div className="divide-y divide-neutral-100">
+              {orders.map((ord) => (
+                <div
+                  key={ord.id}
+                  className="flex flex-col justify-between gap-3 py-3.5 sm:flex-row sm:items-center"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-extrabold text-neutral-400">
+                        #{String(ord.id).padStart(4, "0")}
+                      </span>
+                      <span className="text-sm font-extrabold text-neutral-950">
+                        {ord.product_name}
+                      </span>
+                      <span className="rounded bg-[#006340]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#006340]">
+                        {ord.status}
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-neutral-600">
+                      Pembeli:{" "}
+                      <span className="font-bold text-neutral-900">
+                        {ord.recipient_name || ord.customer_name}
+                      </span>{" "}
+                      ({ord.customer_email})
+                      {ord.phone ? ` • HP: ${ord.phone}` : ""}
+                    </p>
+
+                    {(ord.shipping_address || ord.city) && (
+                      <p className="text-[11px] text-neutral-500">
+                        Alamat: {ord.shipping_address || "-"}
+                        {ord.city ? `, ${ord.city}` : ""}
+                        {ord.postal_code ? ` ${ord.postal_code}` : ""}
+                      </p>
+                    )}
+
+                    <p className="text-[11px] font-semibold text-neutral-500">
+                      Pembayaran:{" "}
+                      <span className="font-bold text-neutral-800">
+                        {ord.payment_method}
+                      </span>{" "}
+                      &bull; Ref/VA:{" "}
+                      <span className="font-mono font-bold text-neutral-800">
+                        {ord.payment_reference}
+                      </span>
+                    </p>
+                  </div>
+
+                  <div className="text-left sm:text-right whitespace-nowrap">
+                    <span className="text-sm font-black text-[#006340]">
+                      {formatRupiah(ord.price)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </main>
     </div>
   );
