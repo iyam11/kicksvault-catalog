@@ -11,11 +11,32 @@ type Product = {
   created_at?: string;
 };
 
+type AuthUser = {
+  id: number;
+  name: string;
+  email: string;
+};
+
+const SESSION_KEY = "kv_admin_user";
+
 export default function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("ALL");
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(SESSION_KEY);
+      if (saved) {
+        setUser(JSON.parse(saved));
+      }
+    } catch {
+      // ignore invalid session
+    }
+  }, []);
 
   async function fetchProducts() {
     try {
@@ -71,6 +92,26 @@ export default function HomePage() {
     return "border-amber-600/30 bg-amber-50 text-amber-800";
   }
 
+  function handleBuy(item: Product) {
+    if (!user) {
+      window.location.href = "/admin";
+      return;
+    }
+    setNotice(
+      `Siap diproses untuk ${user.name}: ${item.name} (${formatRupiah(item.price)}).`
+    );
+  }
+
+  function handleLogout() {
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+    } catch {
+      // ignore storage error
+    }
+    setUser(null);
+    setNotice(null);
+  }
+
   return (
     <div className="min-h-screen bg-[#f4f3f1] text-neutral-900 flex flex-col">
       <header className="sticky top-0 z-20 border-b border-neutral-200 bg-white">
@@ -91,12 +132,22 @@ export default function HomePage() {
             </div>
 
             <div className="flex items-center gap-2 sm:hidden">
-              <a
-                href="/admin"
-                className="rounded-full bg-neutral-950 px-3 py-1 text-xs font-bold text-white"
-              >
-                Login
-              </a>
+              {user ? (
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="rounded-full bg-neutral-950 px-3 py-1 text-xs font-bold text-white"
+                >
+                  Log Out
+                </button>
+              ) : (
+                <a
+                  href="/admin"
+                  className="rounded-full border border-neutral-300 bg-white px-3 py-1 text-xs font-bold text-neutral-900 hover:border-neutral-950"
+                >
+                  Sign In | Sign Up
+                </a>
+              )}
             </div>
           </div>
 
@@ -120,12 +171,27 @@ export default function HomePage() {
               <span className="h-2 w-2 rounded-full bg-[#006340]" />
               System Health
             </a>
-            <a
-              href="/admin"
-              className="inline-flex items-center rounded-full bg-neutral-950 px-4 py-1.5 text-xs font-bold text-white transition hover:bg-neutral-800"
-            >
-              Login
-            </a>
+            {user ? (
+              <>
+                <span className="text-xs font-semibold text-neutral-700">
+                  {user.name}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex items-center rounded-full bg-neutral-950 px-4 py-1.5 text-xs font-bold text-white transition hover:bg-neutral-800"
+                >
+                  Log Out
+                </button>
+              </>
+            ) : (
+              <a
+                href="/admin"
+                className="inline-flex items-center rounded-full border border-neutral-300 bg-white px-4 py-1.5 text-xs font-bold text-neutral-900 transition hover:border-neutral-950"
+              >
+                Sign In | Sign Up
+              </a>
+            )}
           </div>
         </div>
 
@@ -164,6 +230,19 @@ export default function HomePage() {
       </header>
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+        {notice && (
+          <div className="mb-4 flex items-center justify-between rounded-lg border border-[#006340]/30 bg-[#006340]/10 px-4 py-3 text-xs font-bold text-[#006340]">
+            <span>{notice}</span>
+            <button
+              type="button"
+              onClick={() => setNotice(null)}
+              className="text-xs underline"
+            >
+              Tutup
+            </button>
+          </div>
+        )}
+
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-white px-5 py-3.5">
           <div>
             <h2 className="text-base font-extrabold tracking-tight text-neutral-950">
@@ -229,13 +308,22 @@ export default function HomePage() {
                   )}
                 </div>
 
-                <div className="mt-4 border-t border-neutral-100 pt-3">
-                  <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                    Lowest Ask / Harga
-                  </span>
-                  <span className="mt-0.5 block text-base font-black text-[#006340]">
-                    {formatRupiah(item.price)}
-                  </span>
+                <div className="mt-4 flex items-end justify-between gap-2 border-t border-neutral-100 pt-3">
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                      Lowest Ask / Harga
+                    </span>
+                    <span className="mt-0.5 block text-base font-black text-[#006340]">
+                      {formatRupiah(item.price)}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleBuy(item)}
+                    className="rounded-md bg-[#006340] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#004f33]"
+                  >
+                    Beli
+                  </button>
                 </div>
               </article>
             ))}
