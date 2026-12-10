@@ -33,12 +33,14 @@ type CreatedOrder = {
 
 const SESSION_KEY = "kv_customer_user";
 const QRIS_IMAGE_SRC = "/qris-kicksvault.png";
+const HERO_BANNER_SRC = "/adidas-banner.jpg";
 
 const PAYMENT_OPTIONS = [
   {
     id: "QRIS",
     label: "QRIS",
-    detail: "Scan QRIS resmi KicksVault ID menggunakan aplikasi bank atau e-wallet.",
+    detail:
+      "Scan QRIS resmi KicksVault ID menggunakan aplikasi bank atau e-wallet.",
   },
   {
     id: "Virtual Account",
@@ -48,7 +50,8 @@ const PAYMENT_OPTIONS = [
   {
     id: "Transfer BCA",
     label: "Transfer BCA",
-    detail: "Transfer manual ke rekening BCA 1234-567-890 a/n KicksVault ID (simulasi).",
+    detail:
+      "Transfer manual ke rekening BCA 1234-567-890 a/n KicksVault ID (simulasi).",
   },
 ];
 
@@ -73,6 +76,7 @@ export default function HomePage() {
   const [paymentMethod, setPaymentMethod] = useState("QRIS");
   const [vaNumber, setVaNumber] = useState("");
   const [qrisLoadError, setQrisLoadError] = useState(false);
+  const [bannerLoadError, setBannerLoadError] = useState(false);
   const [ordering, setOrdering] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [lastOrder, setLastOrder] = useState<CreatedOrder | null>(null);
@@ -775,6 +779,55 @@ export default function HomePage() {
             </button>
           </div>
         )}
+
+        {/* Hero Banner Gede */}
+        <section className="mb-5 overflow-hidden rounded-xl border border-zinc-800 bg-[#16181d]">
+          <div className="relative h-44 w-full sm:h-64 md:h-72">
+            {!bannerLoadError ? (
+              <img
+                src={HERO_BANNER_SRC}
+                alt="Adidas Originals Featured Banner"
+                onError={() => setBannerLoadError(true)}
+                className="h-full w-full object-cover object-center"
+              />
+            ) : (
+              <div className="flex h-full w-full flex-col items-center justify-center bg-[#0e0f12] px-4 text-center">
+                <span className="text-xs font-extrabold uppercase tracking-widest text-[#ccff00]">
+                  Featured Spotlight
+                </span>
+                <p className="mt-1 text-xl font-black tracking-tight text-white">
+                  ADIDAS ORIGINALS
+                </p>
+                <p className="mt-0.5 text-xs text-zinc-400">
+                  Simpan gambar ke{" "}
+                  <span className="font-mono text-zinc-200">
+                    public/adidas-banner.jpg
+                  </span>{" "}
+                  untuk menampilkan banner penuh.
+                </p>
+              </div>
+            )}
+
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0e0f12]/80 via-transparent to-transparent" />
+            <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-3">
+              <div>
+                <span className="inline-block rounded bg-[#007bff] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
+                  Featured Spotlight
+                </span>
+                <p className="mt-1 text-sm font-black tracking-tight text-white sm:text-lg">
+                  adidas Originals &bull; Verified Pairs
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSearchQuery("Adidas")}
+                className="rounded-full bg-[#ccff00] px-3.5 py-1.5 text-xs font-black text-zinc-950 transition hover:bg-[#d9ff33]"
+              >
+                Cari Adidas
+              </button>
+            </div>
+          </div>
+        </section>
 
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-800 bg-[#16181d] px-5 py-3.5">
           <div>
