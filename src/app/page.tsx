@@ -7,6 +7,7 @@ type Product = {
   name: string;
   condition_type: string;
   price: number | string;
+  stock?: number | null;
   description: string | null;
   image_url?: string | null;
   created_at?: string;
@@ -132,6 +133,12 @@ export default function HomePage() {
     }).format(num);
   }
 
+  function getStockCount(item: Product) {
+    if (item.stock === null || item.stock === undefined) return 1;
+    const parsed = Number(item.stock);
+    return Number.isNaN(parsed) ? 1 : Math.max(0, parsed);
+  }
+
   function getConditionBadge(condition: string) {
     const upper = (condition || "BNIB").toUpperCase();
     if (upper === "BNIB") {
@@ -149,6 +156,7 @@ export default function HomePage() {
   }
 
   function handleBuy(item: Product) {
+    if (getStockCount(item) <= 0) return;
     if (!user) {
       window.location.href = "/login";
       return;
@@ -214,6 +222,7 @@ export default function HomePage() {
 
       setLastOrder(data.order);
       setSelectedProduct(null);
+      await fetchProducts();
     } catch (err) {
       setOrderError(
         err instanceof Error ? err.message : "Terjadi kesalahan saat checkout."
@@ -238,6 +247,7 @@ export default function HomePage() {
     PAYMENT_OPTIONS.find((opt) => opt.id === paymentMethod) || PAYMENT_OPTIONS[0];
 
   if (selectedProduct && user) {
+    const currentStock = getStockCount(selectedProduct);
     return (
       <div className="min-h-screen bg-[#0e0f12] text-zinc-100 flex flex-col">
         <header className="border-b border-zinc-800 bg-[#16181d]">
@@ -299,6 +309,9 @@ export default function HomePage() {
                   >
                     {selectedProduct.condition_type?.toUpperCase() || "BNIB"}{" "}
                     &bull; Verified
+                  </span>
+                  <span className="rounded border border-zinc-700 bg-[#1f232b] px-2.5 py-0.5 text-[11px] font-bold text-[#ccff00]">
+                    Stok: {currentStock}
                   </span>
                   {selectedProduct.description && (
                     <span className="rounded border border-zinc-700 bg-[#1f232b] px-2.5 py-0.5 text-[11px] font-bold text-zinc-300">
@@ -587,12 +600,14 @@ export default function HomePage() {
                     </button>
                     <button
                       type="button"
-                      disabled={ordering}
+                      disabled={ordering || currentStock <= 0}
                       onClick={handleConfirmOrder}
                       className="flex-1 rounded-full bg-[#007bff] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#0062cc] disabled:opacity-60"
                     >
                       {ordering
                         ? "Menyimpan Pesanan..."
+                        : currentStock <= 0
+                        ? "Stok Habis"
                         : `Konfirmasi & Bayar (${formatRupiah(
                             selectedProduct.price
                           )})`}
@@ -791,69 +806,90 @@ export default function HomePage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filteredProducts.map((item) => (
-              <article
-                key={item.id}
-                className="group flex flex-col justify-between rounded-lg border border-zinc-800 bg-[#16181d] p-4 transition hover:border-[#007bff]"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-extrabold tracking-wide ${getConditionBadge(
-                        item.condition_type
-                      )}`}
-                    >
-                      {item.condition_type?.toUpperCase() || "BNIB"}
-                    </span>
-                    <span className="text-[11px] font-semibold text-zinc-500">
-                      #{String(item.id).padStart(3, "0")}
-                    </span>
-                  </div>
+            {filteredProducts.map((item) => {
+              const stockCount = getStockCount(item);
+              const isOutOfStock = stockCount <= 0;
 
-                  <div className="mt-3 flex h-32 items-center justify-center overflow-hidden rounded-md border border-zinc-800 bg-[#0e0f12] px-3 text-center">
-                    {item.image_url ? (
-                      <img
-                        src={item.image_url}
-                        alt={item.name}
-                        className="h-full w-full object-contain transition duration-200 group-hover:scale-105"
-                      />
-                    ) : (
-                      <span className="text-xs font-black uppercase tracking-widest text-zinc-500 group-hover:text-zinc-200 transition">
-                        {item.name}
+              return (
+                <article
+                  key={item.id}
+                  className="group flex flex-col justify-between rounded-lg border border-zinc-800 bg-[#16181d] p-4 transition hover:border-[#007bff]"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-extrabold tracking-wide ${getConditionBadge(
+                            item.condition_type
+                          )}`}
+                        >
+                          {item.condition_type?.toUpperCase() || "BNIB"}
+                        </span>
+                        <span
+                          className={`inline-flex items-center rounded border px-2 py-0.5 text-[10px] font-bold ${
+                            isOutOfStock
+                              ? "border-red-500/40 bg-red-950/50 text-red-300"
+                              : "border-zinc-700 bg-[#1f232b] text-zinc-300"
+                          }`}
+                        >
+                          {isOutOfStock ? "Habis" : `Stok ${stockCount}`}
+                        </span>
+                      </div>
+                      <span className="text-[11px] font-semibold text-zinc-500">
+                        #{String(item.id).padStart(3, "0")}
                       </span>
+                    </div>
+
+                    <div className="mt-3 flex h-32 items-center justify-center overflow-hidden rounded-md border border-zinc-800 bg-[#0e0f12] px-3 text-center">
+                      {item.image_url ? (
+                        <img
+                          src={item.image_url}
+                          alt={item.name}
+                          className="h-full w-full object-contain transition duration-200 group-hover:scale-105"
+                        />
+                      ) : (
+                        <span className="text-xs font-black uppercase tracking-widest text-zinc-500 group-hover:text-zinc-200 transition">
+                          {item.name}
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="mt-3 text-sm font-extrabold text-white line-clamp-2">
+                      {item.name}
+                    </h3>
+
+                    {item.description && (
+                      <p className="mt-1 text-xs text-zinc-400 line-clamp-2">
+                        {item.description}
+                      </p>
                     )}
                   </div>
 
-                  <h3 className="mt-3 text-sm font-extrabold text-white line-clamp-2">
-                    {item.name}
-                  </h3>
-
-                  {item.description && (
-                    <p className="mt-1 text-xs text-zinc-400 line-clamp-2">
-                      {item.description}
-                    </p>
-                  )}
-                </div>
-
-                <div className="mt-4 flex items-end justify-between gap-2 border-t border-zinc-800 pt-3">
-                  <div>
-                    <span className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                      Lowest Ask / Harga
-                    </span>
-                    <span className="mt-0.5 block text-base font-black text-[#ccff00]">
-                      {formatRupiah(item.price)}
-                    </span>
+                  <div className="mt-4 flex items-end justify-between gap-2 border-t border-zinc-800 pt-3">
+                    <div>
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                        Lowest Ask / Harga
+                      </span>
+                      <span className="mt-0.5 block text-base font-black text-[#ccff00]">
+                        {formatRupiah(item.price)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isOutOfStock}
+                      onClick={() => handleBuy(item)}
+                      className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
+                        isOutOfStock
+                          ? "cursor-not-allowed bg-zinc-800 text-zinc-500"
+                          : "bg-[#007bff] text-white hover:bg-[#0062cc]"
+                      }`}
+                    >
+                      {isOutOfStock ? "Habis" : "Beli"}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleBuy(item)}
-                    className="rounded-md bg-[#007bff] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#0062cc]"
-                  >
-                    Beli
-                  </button>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         )}
       </main>

@@ -1,13 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
 const SESSION_KEY = "kv_customer_user";
 
-export default function CustomerLoginPage() {
-  const router = useRouter();
-  const [authTab, setAuthTab] = useState<"login" | "register">("login");
+export default function LoginPage() {
+  const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,71 +18,72 @@ export default function CustomerLoginPage() {
     setLoading(true);
 
     try {
+      const payload =
+        mode === "register"
+          ? { action: "register", name, email, password, role: "customer" }
+          : { action: "login", email, password, requiredRole: "customer" };
+
       const res = await fetch("/api/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: authTab,
-          name: authTab === "register" ? name : undefined,
-          email,
-          password,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Gagal memproses autentikasi customer.");
+        throw new Error(data.error || "Autentikasi gagal.");
       }
 
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(data.user));
-      router.push("/");
+      window.location.href = "/";
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Terjadi kesalahan saat masuk."
+        err instanceof Error ? err.message : "Terjadi kesalahan autentikasi."
       );
+    } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f3f1] text-neutral-900 flex flex-col">
-      <header className="border-b border-neutral-200 bg-white">
+    <div className="min-h-screen bg-[#0e0f12] text-zinc-100 flex flex-col">
+      <header className="border-b border-zinc-800 bg-[#16181d]">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <a href="/" className="flex items-center gap-2.5">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-[#006340] text-sm font-black tracking-tighter text-white">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-[#007bff] text-sm font-black tracking-tighter text-white">
               KV
             </span>
             <div>
-              <span className="block text-lg font-extrabold tracking-tight text-neutral-950 leading-none">
-                KicksVault <span className="text-[#006340]">ID</span>
+              <span className="block text-lg font-extrabold tracking-tight text-white leading-none">
+                KicksVault <span className="text-[#ccff00]">ID</span>
               </span>
-              <span className="text-[11px] font-medium text-neutral-500">
-                Customer Account
+              <span className="text-[11px] font-medium text-zinc-400">
+                Customer Account Portal
               </span>
             </div>
-          </a>
+          </div>
 
           <a
             href="/"
-            className="text-xs font-bold text-neutral-700 hover:text-neutral-950"
+            className="rounded-full border border-zinc-700 bg-[#1f232b] px-3.5 py-1 text-xs font-bold text-zinc-200 transition hover:border-[#007bff]"
           >
-            &larr; Kembali ke Beranda
+            &larr; Katalog
           </a>
         </div>
       </header>
 
       <main className="flex flex-1 items-center justify-center px-4 py-10">
-        <div className="w-full max-w-md rounded-lg border border-neutral-200 bg-white p-6 shadow-xs">
-          <div className="grid grid-cols-2 border-b border-neutral-200">
+        <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-[#16181d] p-6 shadow-xs">
+          <div className="flex rounded-lg border border-zinc-800 bg-[#0e0f12] p-1 text-xs font-bold">
             <button
               type="button"
               onClick={() => {
-                setAuthTab("login");
+                setMode("login");
                 setError("");
               }}
-              className={`pb-3 text-center text-sm font-extrabold transition border-b-2 ${
-                authTab === "login"
-                  ? "border-neutral-950 text-neutral-950"
-                  : "border-transparent text-neutral-400 hover:text-neutral-700"
+              className={`flex-1 rounded-md py-2 transition ${
+                mode === "login"
+                  ? "bg-[#007bff] text-white"
+                  : "text-zinc-400 hover:text-white"
               }`}
             >
               Sign In
@@ -92,13 +91,13 @@ export default function CustomerLoginPage() {
             <button
               type="button"
               onClick={() => {
-                setAuthTab("register");
+                setMode("register");
                 setError("");
               }}
-              className={`pb-3 text-center text-sm font-extrabold transition border-b-2 ${
-                authTab === "register"
-                  ? "border-neutral-950 text-neutral-950"
-                  : "border-transparent text-neutral-400 hover:text-neutral-700"
+              className={`flex-1 rounded-md py-2 transition ${
+                mode === "register"
+                  ? "bg-[#007bff] text-white"
+                  : "text-zinc-400 hover:text-white"
               }`}
             >
               Sign Up
@@ -106,9 +105,9 @@ export default function CustomerLoginPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            {authTab === "register" && (
+            {mode === "register" && (
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-neutral-700">
+                <label className="block text-xs font-bold uppercase tracking-wide text-zinc-300">
                   Nama Lengkap
                 </label>
                 <input
@@ -116,28 +115,28 @@ export default function CustomerLoginPage() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Contoh: Ilham Ardiansyah"
-                  className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#006340] focus:outline-none"
+                  placeholder="Nama pembeli"
+                  className="mt-1.5 w-full rounded-md border border-zinc-700 bg-[#0e0f12] px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[#007bff] focus:outline-none"
                 />
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wide text-neutral-700">
-                Alamat Email
+              <label className="block text-xs font-bold uppercase tracking-wide text-zinc-300">
+                Email
               </label>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="nama@email.com"
-                className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#006340] focus:outline-none"
+                placeholder="customer@email.com"
+                className="mt-1.5 w-full rounded-md border border-zinc-700 bg-[#0e0f12] px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[#007bff] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wide text-neutral-700">
+              <label className="block text-xs font-bold uppercase tracking-wide text-zinc-300">
                 Password
               </label>
               <input
@@ -147,12 +146,12 @@ export default function CustomerLoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Minimal 6 karakter"
-                className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#006340] focus:outline-none"
+                className="mt-1.5 w-full rounded-md border border-zinc-700 bg-[#0e0f12] px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[#007bff] focus:outline-none"
               />
             </div>
 
             {error && (
-              <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+              <p className="rounded-md border border-red-500/40 bg-red-950/50 px-3 py-2 text-xs font-medium text-red-300">
                 {error}
               </p>
             )}
@@ -160,13 +159,13 @@ export default function CustomerLoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-md bg-neutral-950 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-md bg-[#007bff] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#0062cc] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading
                 ? "Memproses..."
-                : authTab === "login"
-                ? "Sign In"
-                : "Sign Up"}
+                : mode === "login"
+                ? "Masuk ke Katalog"
+                : "Daftar Akun Customer"}
             </button>
           </form>
         </div>

@@ -9,6 +9,22 @@ async function ensureOrdersTable() {
     throw new Error("Missing DATABASE_URL or POSTGRES_URL environment variable");
   }
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS products (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      condition_type TEXT NOT NULL DEFAULT 'BNIB',
+      price BIGINT NOT NULL,
+      stock INTEGER NOT NULL DEFAULT 1,
+      description TEXT,
+      image_url TEXT,
+      created_at TIMESTAMP DEFAULT NOW()
+    );
+  `);
+  await pool.query(`
+    ALTER TABLE products
+    ADD COLUMN IF NOT EXISTS stock INTEGER NOT NULL DEFAULT 1;
+  `);
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS orders (
       id SERIAL PRIMARY KEY,
       product_id INTEGER,
@@ -61,6 +77,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const client = await pool.connect();
   try {
     const body = await request.json();
     const productId = body.product_id ? Number(body.product_id) : null;
@@ -102,6 +119,24 @@ export async function POST(request: Request) {
     }
 
     await ensureOrdersTable();
+    await client.query("BEGIN");
+
+    if (productId && !Number.isNaN(productId)) {
+      const stockRes = await client.query(
+        `UPDATE products
+         SET stock = stock - 1
+         WHERE id = $1 AND stock > 0
+         RETURNING id, stock`,
+        [productId]
+      );
+      if (stockRes.rows.length === 0) {
+        await client.query("ROLLBACK");
+        return NextResponse.json(
+          { error: "Stok sepatu ini sudah habis." },
+          { status: 409 }
+        );
+      }
+    }
 
     const randomCode = Math.floor(100000 + Math.random() * 900000);
     const paymentReference =
@@ -112,7 +147,7 @@ export async function POST(request: Request) {
         ? `88080${randomCode}123`
         : `QRIS-KV${randomCode}`);
 
-    const inserted = await pool.query(
+    const inserted = await client.query(
       `INSERT INTO orders (
          product_id, product_name, condition_type, price,
          customer_name, customer_email, recipient_name, phone,
@@ -139,11 +174,18 @@ export async function POST(request: Request) {
       ]
     );
 
+    await client.query("COMMIT");
+
     return NextResponse.json(
       { order: inserted.rows[0], message: "Pesanan berhasil dicatat." },
       { status: 201 }
     );
   } catch (err) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      // ignore rollback error
+    }
     return NextResponse.json(
       {
         error:
@@ -151,6 +193,8 @@ export async function POST(request: Request) {
       },
       { status: 500 }
     );
+  } finally {
+    client.release();
   }
 }
 

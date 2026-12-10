@@ -7,6 +7,7 @@ type Product = {
   name: string;
   condition_type: string;
   price: number | string;
+  stock?: number | null;
   description: string | null;
   image_url?: string | null;
   created_at?: string;
@@ -105,6 +106,7 @@ export default function AdminPage() {
   const [submitting, setSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [updatingOrderId, setUpdatingOrderId] = useState<number | null>(null);
+  const [updatingStockId, setUpdatingStockId] = useState<number | null>(null);
 
   const [editingPhotoId, setEditingPhotoId] = useState<number | null>(null);
   const [editingPhotoUrl, setEditingPhotoUrl] = useState("");
@@ -113,9 +115,11 @@ export default function AdminPage() {
   const [name, setName] = useState("");
   const [conditionType, setConditionType] = useState("BNIB");
   const [price, setPrice] = useState("");
+  const [stock, setStock] = useState("1");
   const [imageUrl, setImageUrl] = useState("");
   const [description, setDescription] = useState("");
 
+  const [stockDraft, setStockDraft] = useState<Record<number, string>>({});
   const [statusDraft, setStatusDraft] = useState<Record<number, string>>({});
   const [resiDraft, setResiDraft] = useState<Record<number, string>>({});
 
@@ -155,7 +159,13 @@ export default function AdminPage() {
       ]);
 
       if (prodRes.ok && Array.isArray(prodData.products)) {
-        setProducts(prodData.products);
+        const list = prodData.products as Product[];
+        setProducts(list);
+        const nextStock: Record<number, string> = {};
+        for (const p of list) {
+          nextStock[p.id] = String(p.stock ?? 1);
+        }
+        setStockDraft(nextStock);
       }
       if (ordRes.ok && Array.isArray(ordData.orders)) {
         setOrders(ordData.orders);
@@ -265,6 +275,7 @@ export default function AdminPage() {
           name,
           condition_type: conditionType,
           price: Number(price),
+          stock: Number(stock || 1),
           image_url: imageUrl.trim() || null,
           description,
         }),
@@ -275,6 +286,7 @@ export default function AdminPage() {
       setName("");
       setConditionType("BNIB");
       setPrice("");
+      setStock("1");
       setImageUrl("");
       setDescription("");
       setMessage({
@@ -289,6 +301,36 @@ export default function AdminPage() {
       });
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleUpdateStock(productId: number) {
+    setUpdatingStockId(productId);
+    setMessage(null);
+    try {
+      const nextVal = Math.max(0, Math.floor(Number(stockDraft[productId] ?? 0)));
+      const res = await fetch("/api/products", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: productId,
+          stock: nextVal,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal memperbarui stok.");
+      setMessage({
+        type: "success",
+        text: `Stok produk diperbarui menjadi ${nextVal}.`,
+      });
+      await fetchAdminData();
+    } catch (err) {
+      setMessage({
+        type: "error",
+        text: err instanceof Error ? err.message : "Gagal memperbarui stok.",
+      });
+    } finally {
+      setUpdatingStockId(null);
     }
   }
 
@@ -381,7 +423,7 @@ export default function AdminPage() {
 
   if (checkingSession) {
     return (
-      <div className="min-h-screen bg-[#f4f3f1] flex items-center justify-center text-xs font-medium text-neutral-500">
+      <div className="min-h-screen bg-[#0e0f12] flex items-center justify-center text-xs font-medium text-zinc-400">
         Memuat sesi...
       </div>
     );
@@ -389,18 +431,18 @@ export default function AdminPage() {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#f4f3f1] text-neutral-900 flex flex-col">
-        <header className="border-b border-neutral-200 bg-white">
+      <div className="min-h-screen bg-[#0e0f12] text-zinc-100 flex flex-col">
+        <header className="border-b border-zinc-800 bg-[#16181d]">
           <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-neutral-950 text-sm font-black tracking-tighter text-white">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-[#007bff] text-sm font-black tracking-tighter text-white">
                 KV
               </span>
               <div>
-                <span className="block text-lg font-extrabold tracking-tight text-neutral-950 leading-none">
-                  KicksVault <span className="text-[#006340]">Admin</span>
+                <span className="block text-lg font-extrabold tracking-tight text-white leading-none">
+                  KicksVault <span className="text-[#ccff00]">Admin</span>
                 </span>
-                <span className="text-[11px] font-medium text-neutral-500">
+                <span className="text-[11px] font-medium text-zinc-400">
                   Restricted Admin Login
                 </span>
               </div>
@@ -409,22 +451,22 @@ export default function AdminPage() {
         </header>
 
         <main className="flex flex-1 items-center justify-center px-4 py-10">
-          <div className="w-full max-w-md rounded-lg border border-neutral-200 bg-white p-6 shadow-xs">
-            <div className="border-b border-neutral-200 pb-3.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#006340]">
+          <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-[#16181d] p-6 shadow-xs">
+            <div className="border-b border-zinc-800 pb-3.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#ccff00]">
                 Admin Access Only
               </span>
-              <h1 className="mt-0.5 text-lg font-extrabold tracking-tight text-neutral-950">
+              <h1 className="mt-0.5 text-lg font-extrabold tracking-tight text-white">
                 Log In Pengelola Katalog
               </h1>
-              <p className="mt-0.5 text-xs text-neutral-500">
+              <p className="mt-0.5 text-xs text-zinc-400">
                 Masuk dengan akun berstatus admin untuk mengelola inventaris.
               </p>
             </div>
 
             <form onSubmit={handleAdminLogin} className="mt-5 space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-neutral-700">
+                <label className="block text-xs font-bold uppercase tracking-wide text-zinc-300">
                   Email Admin
                 </label>
                 <input
@@ -433,12 +475,12 @@ export default function AdminPage() {
                   value={authEmail}
                   onChange={(e) => setAuthEmail(e.target.value)}
                   placeholder="admin@email.com"
-                  className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#006340] focus:outline-none"
+                  className="mt-1.5 w-full rounded-md border border-zinc-700 bg-[#0e0f12] px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[#007bff] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-neutral-700">
+                <label className="block text-xs font-bold uppercase tracking-wide text-zinc-300">
                   Password
                 </label>
                 <input
@@ -448,12 +490,12 @@ export default function AdminPage() {
                   value={authPassword}
                   onChange={(e) => setAuthPassword(e.target.value)}
                   placeholder="Masukkan password"
-                  className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#006340] focus:outline-none"
+                  className="mt-1.5 w-full rounded-md border border-zinc-700 bg-[#0e0f12] px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[#007bff] focus:outline-none"
                 />
               </div>
 
               {authError && (
-                <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                <p className="rounded-md border border-red-500/40 bg-red-950/50 px-3 py-2 text-xs font-medium text-red-300">
                   {authError}
                 </p>
               )}
@@ -461,7 +503,7 @@ export default function AdminPage() {
               <button
                 type="submit"
                 disabled={authLoading}
-                className="w-full rounded-md bg-neutral-950 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full rounded-md bg-[#007bff] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#0062cc] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {authLoading ? "Memverifikasi..." : "Log In Admin"}
               </button>
@@ -473,18 +515,18 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f3f1] text-neutral-900 flex flex-col">
-      <header className="sticky top-0 z-20 border-b border-neutral-200 bg-white">
+    <div className="min-h-screen bg-[#0e0f12] text-zinc-100 flex flex-col">
+      <header className="sticky top-0 z-20 border-b border-zinc-800 bg-[#16181d]">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-neutral-950 text-sm font-black tracking-tighter text-white">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-[#007bff] text-sm font-black tracking-tighter text-white">
               KV
             </span>
             <div>
-              <h1 className="text-lg font-extrabold tracking-tight text-neutral-950 leading-none">
-                KicksVault <span className="text-[#006340]">Admin</span>
+              <h1 className="text-lg font-extrabold tracking-tight text-white leading-none">
+                KicksVault <span className="text-[#ccff00]">Admin</span>
               </h1>
-              <p className="text-[11px] font-medium text-neutral-500">
+              <p className="text-[11px] font-medium text-zinc-400">
                 Masuk sebagai {user.name} ({user.email})
               </p>
             </div>
@@ -493,7 +535,7 @@ export default function AdminPage() {
           <button
             type="button"
             onClick={handleLogout}
-            className="rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-neutral-800"
+            className="rounded-full bg-[#007bff] px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-[#0062cc]"
           >
             Log Out
           </button>
@@ -503,15 +545,15 @@ export default function AdminPage() {
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:px-6">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <section className="lg:col-span-5">
-            <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-xs">
-              <div className="border-b border-neutral-200 pb-3.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#006340]">
+            <div className="rounded-xl border border-zinc-800 bg-[#16181d] p-5 shadow-xs">
+              <div className="border-b border-zinc-800 pb-3.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#ccff00]">
                   Admin Panel
                 </span>
-                <h2 className="mt-0.5 text-lg font-extrabold tracking-tight text-neutral-950">
+                <h2 className="mt-0.5 text-lg font-extrabold tracking-tight text-white">
                   Tambah Produk Sepatu
                 </h2>
-                <p className="mt-0.5 text-xs text-neutral-500">
+                <p className="mt-0.5 text-xs text-zinc-400">
                   Item yang disimpan di sini akan langsung tampil di halaman
                   utama.
                 </p>
@@ -519,7 +561,7 @@ export default function AdminPage() {
 
               <form onSubmit={handleSubmit} className="mt-4 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-neutral-700">
+                  <label className="block text-xs font-bold uppercase tracking-wide text-zinc-300">
                     Nama Sepatu
                   </label>
                   <input
@@ -528,18 +570,18 @@ export default function AdminPage() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Contoh: Air Jordan 1 Low Bred Toe"
-                    className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#006340] focus:outline-none"
+                    className="mt-1.5 w-full rounded-md border border-zinc-700 bg-[#0e0f12] px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[#007bff] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-neutral-700">
+                  <label className="block text-xs font-bold uppercase tracking-wide text-zinc-300">
                     Kondisi
                   </label>
                   <select
                     value={conditionType}
                     onChange={(e) => setConditionType(e.target.value)}
-                    className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-900 focus:border-[#006340] focus:outline-none"
+                    className="mt-1.5 w-full rounded-md border border-zinc-700 bg-[#0e0f12] px-3 py-2 text-sm font-medium text-white focus:border-[#007bff] focus:outline-none"
                   >
                     {CONDITION_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -549,49 +591,66 @@ export default function AdminPage() {
                   </select>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-neutral-700">
-                    Harga Jual / Ask (Rp)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    required
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
-                    placeholder="Contoh: 1850000"
-                    className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#006340] focus:outline-none"
-                  />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wide text-zinc-300">
+                      Harga Jual / Ask (Rp)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      required
+                      value={price}
+                      onChange={(e) => setPrice(e.target.value)}
+                      placeholder="1850000"
+                      className="mt-1.5 w-full rounded-md border border-zinc-700 bg-[#0e0f12] px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[#007bff] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wide text-zinc-300">
+                      Jumlah Stok
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      required
+                      value={stock}
+                      onChange={(e) => setStock(e.target.value)}
+                      placeholder="1"
+                      className="mt-1.5 w-full rounded-md border border-zinc-700 bg-[#0e0f12] px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[#007bff] focus:outline-none"
+                    />
+                  </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-neutral-700">
+                  <label className="block text-xs font-bold uppercase tracking-wide text-zinc-300">
                     Foto Sepatu (Upload File atau Tempel URL)
                   </label>
                   <input
                     type="file"
                     accept="image/*"
                     onChange={handleNewFileChange}
-                    className="mt-1.5 block w-full text-xs text-neutral-600 file:mr-3 file:rounded file:border-0 file:bg-neutral-950 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white hover:file:bg-neutral-800"
+                    className="mt-1.5 block w-full text-xs text-zinc-400 file:mr-3 file:rounded file:border-0 file:bg-[#007bff] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white hover:file:bg-[#0062cc]"
                   />
                   <input
                     type="text"
                     value={imageUrl}
                     onChange={(e) => setImageUrl(e.target.value)}
                     placeholder="Atau tempel URL gambar https://..."
-                    className="mt-2 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-[#006340] focus:outline-none"
+                    className="mt-2 w-full rounded-md border border-zinc-700 bg-[#0e0f12] px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-[#007bff] focus:outline-none"
                   />
                   {imageUrl && (
-                    <div className="mt-2 flex items-center gap-2 rounded border border-neutral-200 bg-[#f4f3f1] p-2">
+                    <div className="mt-2 flex items-center gap-2 rounded border border-zinc-800 bg-[#0e0f12] p-2">
                       <img
                         src={imageUrl}
                         alt="Preview"
-                        className="h-12 w-12 rounded bg-white object-contain p-1"
+                        className="h-12 w-12 rounded bg-[#16181d] object-contain p-1"
                       />
                       <button
                         type="button"
                         onClick={() => setImageUrl("")}
-                        className="text-[11px] font-bold text-red-600 underline"
+                        className="text-[11px] font-bold text-red-400 underline"
                       >
                         Hapus Foto
                       </button>
@@ -600,7 +659,7 @@ export default function AdminPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-neutral-700">
+                  <label className="block text-xs font-bold uppercase tracking-wide text-zinc-300">
                     Ukuran &amp; Kelengkapan
                   </label>
                   <textarea
@@ -609,7 +668,7 @@ export default function AdminPage() {
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Contoh: Size 43 EUR / 9.5 US, OG Box lengkap, double box."
-                    className="mt-1.5 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#006340] focus:outline-none"
+                    className="mt-1.5 w-full rounded-md border border-zinc-700 bg-[#0e0f12] px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[#007bff] focus:outline-none"
                   />
                 </div>
 
@@ -617,8 +676,8 @@ export default function AdminPage() {
                   <div
                     className={`rounded-md border px-3.5 py-2.5 text-xs font-medium ${
                       message.type === "success"
-                        ? "border-[#006340]/30 bg-[#006340]/10 text-[#006340]"
-                        : "border-red-200 bg-red-50 text-red-700"
+                        ? "border-[#ccff00]/40 bg-[#ccff00]/10 text-[#ccff00]"
+                        : "border-red-500/40 bg-red-950/50 text-red-300"
                     }`}
                   >
                     {message.text}
@@ -628,7 +687,7 @@ export default function AdminPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full rounded-md bg-[#006340] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#004f33] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="w-full rounded-md bg-[#007bff] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#0062cc] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? "Menyimpan ke Vault..." : "Simpan ke Katalog"}
                 </button>
@@ -637,170 +696,196 @@ export default function AdminPage() {
           </section>
 
           <section className="lg:col-span-7">
-            <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-xs">
-              <div className="flex items-center justify-between border-b border-neutral-200 pb-3.5">
+            <div className="rounded-xl border border-zinc-800 bg-[#16181d] p-5 shadow-xs">
+              <div className="flex items-center justify-between border-b border-zinc-800 pb-3.5">
                 <div>
-                  <h2 className="text-base font-extrabold text-neutral-950">
+                  <h2 className="text-base font-extrabold text-white">
                     Daftar Inventaris Tersimpan
                   </h2>
-                  <p className="text-xs text-neutral-500">
+                  <p className="text-xs text-zinc-400">
                     Total {products.length} produk di database PostgreSQL
                   </p>
                 </div>
               </div>
 
               {loading ? (
-                <p className="py-10 text-center text-xs text-neutral-500">
+                <p className="py-10 text-center text-xs text-zinc-400">
                   Memuat data inventaris...
                 </p>
               ) : products.length === 0 ? (
-                <p className="py-10 text-center text-xs text-neutral-500">
+                <p className="py-10 text-center text-xs text-zinc-400">
                   Belum ada produk di database.
                 </p>
               ) : (
-                <ul className="divide-y divide-neutral-100">
-                  {products.map((item) => (
-                    <li key={item.id} className="py-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          {item.image_url ? (
-                            <img
-                              src={item.image_url}
-                              alt={item.name}
-                              className="h-12 w-12 rounded border border-neutral-200 bg-[#f4f3f1] object-contain p-1 shrink-0"
-                            />
-                          ) : (
-                            <div className="flex h-12 w-12 items-center justify-center rounded border border-dashed border-neutral-300 bg-[#f4f3f1] text-[9px] font-bold text-neutral-400 shrink-0">
-                              No Foto
-                            </div>
-                          )}
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-neutral-400">
-                                #{String(item.id).padStart(3, "0")}
-                              </span>
-                              <span className="text-sm font-bold text-neutral-900">
-                                {item.name}
-                              </span>
-                              <span className="rounded bg-neutral-100 px-2 py-0.5 text-[10px] font-extrabold text-neutral-700">
-                                {item.condition_type}
-                              </span>
-                            </div>
-                            {item.description && (
-                              <p className="mt-0.5 text-xs text-neutral-500">
-                                {item.description}
-                              </p>
+                <ul className="divide-y divide-zinc-800">
+                  {products.map((item) => {
+                    const itemStock = item.stock ?? 1;
+                    return (
+                      <li key={item.id} className="py-3">
+                        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                          <div className="flex items-center gap-3">
+                            {item.image_url ? (
+                              <img
+                                src={item.image_url}
+                                alt={item.name}
+                                className="h-12 w-12 rounded border border-zinc-700 bg-[#0e0f12] object-contain p-1 shrink-0"
+                              />
+                            ) : (
+                              <div className="flex h-12 w-12 items-center justify-center rounded border border-dashed border-zinc-700 bg-[#0e0f12] text-[9px] font-bold text-zinc-500 shrink-0">
+                                No Foto
+                              </div>
                             )}
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-xs font-bold text-zinc-500">
+                                  #{String(item.id).padStart(3, "0")}
+                                </span>
+                                <span className="text-sm font-bold text-white">
+                                  {item.name}
+                                </span>
+                                <span className="rounded border border-zinc-700 bg-[#1f232b] px-2 py-0.5 text-[10px] font-extrabold text-zinc-300">
+                                  {item.condition_type}
+                                </span>
+                                <span className="rounded border border-[#ccff00]/30 bg-[#ccff00]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#ccff00]">
+                                  Stok: {itemStock}
+                                </span>
+                              </div>
+                              {item.description && (
+                                <p className="mt-0.5 text-xs text-zinc-400">
+                                  {item.description}
+                                </p>
+                              )}
+                            </div>
                           </div>
-                        </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-sm font-extrabold text-[#006340] whitespace-nowrap">
-                            {formatRupiah(item.price)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (editingPhotoId === item.id) {
-                                setEditingPhotoId(null);
-                                setEditingPhotoUrl("");
-                              } else {
-                                setEditingPhotoId(item.id);
-                                setEditingPhotoUrl(item.image_url || "");
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <span className="text-sm font-extrabold text-[#ccff00] whitespace-nowrap">
+                              {formatRupiah(item.price)}
+                            </span>
+                            <input
+                              type="number"
+                              min={0}
+                              value={stockDraft[item.id] ?? String(itemStock)}
+                              onChange={(e) =>
+                                setStockDraft((prev) => ({
+                                  ...prev,
+                                  [item.id]: e.target.value,
+                                }))
                               }
-                            }}
-                            className="rounded border border-neutral-300 bg-white px-2.5 py-1 text-[11px] font-bold text-neutral-800 hover:border-neutral-950"
-                          >
-                            Foto
-                          </button>
-                          <button
-                            type="button"
-                            disabled={deletingId === item.id}
-                            onClick={() => handleDeleteProduct(item.id)}
-                            className="rounded border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-700 hover:bg-red-100 disabled:opacity-50"
-                          >
-                            {deletingId === item.id ? "..." : "Hapus"}
-                          </button>
-                        </div>
-                      </div>
-
-                      {editingPhotoId === item.id && (
-                        <div className="mt-2.5 rounded-md border border-neutral-200 bg-[#f4f3f1] p-3 space-y-2">
-                          <p className="text-[11px] font-bold text-neutral-700">
-                            Pasang / Ganti Foto untuk {item.name}
-                          </p>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={handleEditFileChange}
-                            className="block w-full text-xs text-neutral-600 file:mr-2.5 file:rounded file:border-0 file:bg-neutral-950 file:px-2.5 file:py-1 file:text-[11px] file:font-bold file:text-white"
-                          />
-                          <input
-                            type="text"
-                            value={editingPhotoUrl}
-                            onChange={(e) => setEditingPhotoUrl(e.target.value)}
-                            placeholder="Atau tempel URL gambar https://..."
-                            className="w-full rounded border border-neutral-300 bg-white px-2.5 py-1.5 text-xs text-neutral-900"
-                          />
-                          <div className="flex items-center justify-end gap-2">
+                              className="w-14 rounded border border-zinc-700 bg-[#0e0f12] px-1.5 py-1 text-center text-[11px] font-bold text-white"
+                            />
+                            <button
+                              type="button"
+                              disabled={updatingStockId === item.id}
+                              onClick={() => handleUpdateStock(item.id)}
+                              className="rounded border border-zinc-700 bg-[#1f232b] px-2 py-1 text-[11px] font-bold text-[#ccff00] hover:border-[#007bff] disabled:opacity-50"
+                            >
+                              {updatingStockId === item.id ? "..." : "Set Stok"}
+                            </button>
                             <button
                               type="button"
                               onClick={() => {
-                                setEditingPhotoId(null);
-                                setEditingPhotoUrl("");
+                                if (editingPhotoId === item.id) {
+                                  setEditingPhotoId(null);
+                                  setEditingPhotoUrl("");
+                                } else {
+                                  setEditingPhotoId(item.id);
+                                  setEditingPhotoUrl(item.image_url || "");
+                                }
                               }}
-                              className="rounded border border-neutral-300 bg-white px-2.5 py-1 text-[11px] font-bold text-neutral-700"
+                              className="rounded border border-zinc-700 bg-[#1f232b] px-2.5 py-1 text-[11px] font-bold text-zinc-200 hover:border-[#007bff]"
                             >
-                              Batal
+                              Foto
                             </button>
                             <button
                               type="button"
-                              disabled={savingPhoto}
-                              onClick={() => handleSaveProductPhoto(item.id)}
-                              className="rounded bg-[#006340] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#004f33] disabled:opacity-50"
+                              disabled={deletingId === item.id}
+                              onClick={() => handleDeleteProduct(item.id)}
+                              className="rounded border border-red-500/40 bg-red-950/50 px-2.5 py-1 text-[11px] font-bold text-red-300 hover:bg-red-900/50 disabled:opacity-50"
                             >
-                              {savingPhoto ? "Menyimpan..." : "Simpan Foto"}
+                              {deletingId === item.id ? "..." : "Hapus"}
                             </button>
                           </div>
                         </div>
-                      )}
-                    </li>
-                  ))}
+
+                        {editingPhotoId === item.id && (
+                          <div className="mt-2.5 rounded-md border border-zinc-800 bg-[#0e0f12] p-3 space-y-2">
+                            <p className="text-[11px] font-bold text-zinc-200">
+                              Pasang / Ganti Foto untuk {item.name}
+                            </p>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={handleEditFileChange}
+                              className="block w-full text-xs text-zinc-400 file:mr-2.5 file:rounded file:border-0 file:bg-[#007bff] file:px-2.5 file:py-1 file:text-[11px] file:font-bold file:text-white"
+                            />
+                            <input
+                              type="text"
+                              value={editingPhotoUrl}
+                              onChange={(e) => setEditingPhotoUrl(e.target.value)}
+                              placeholder="Atau tempel URL gambar https://..."
+                              className="w-full rounded border border-zinc-700 bg-[#16181d] px-2.5 py-1.5 text-xs text-white"
+                            />
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingPhotoId(null);
+                                  setEditingPhotoUrl("");
+                                }}
+                                className="rounded border border-zinc-700 bg-[#1f232b] px-2.5 py-1 text-[11px] font-bold text-zinc-300"
+                              >
+                                Batal
+                              </button>
+                              <button
+                                type="button"
+                                disabled={savingPhoto}
+                                onClick={() => handleSaveProductPhoto(item.id)}
+                                className="rounded bg-[#007bff] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#0062cc] disabled:opacity-50"
+                              >
+                                {savingPhoto ? "Menyimpan..." : "Simpan Foto"}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
           </section>
         </div>
 
-        <section className="rounded-lg border border-neutral-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between border-b border-neutral-200 pb-3.5">
+        <section className="rounded-xl border border-zinc-800 bg-[#16181d] p-5 shadow-xs">
+          <div className="flex items-center justify-between border-b border-zinc-800 pb-3.5">
             <div>
-              <h2 className="text-base font-extrabold text-neutral-950">
+              <h2 className="text-base font-extrabold text-white">
                 Pesanan Masuk (Orders)
               </h2>
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-zinc-400">
                 Total {orders.length} transaksi tercatat dari checkout customer
               </p>
             </div>
             <button
               type="button"
               onClick={fetchAdminData}
-              className="rounded-md border border-neutral-300 bg-[#f4f3f1] px-3 py-1.5 text-xs font-bold text-neutral-800 hover:border-neutral-950"
+              className="rounded-md border border-zinc-700 bg-[#1f232b] px-3 py-1.5 text-xs font-bold text-zinc-200 hover:border-[#007bff]"
             >
               Refresh
             </button>
           </div>
 
           {loading ? (
-            <p className="py-8 text-center text-xs text-neutral-500">
+            <p className="py-8 text-center text-xs text-zinc-400">
               Memuat daftar pesanan...
             </p>
           ) : orders.length === 0 ? (
-            <p className="py-8 text-center text-xs text-neutral-500">
+            <p className="py-8 text-center text-xs text-zinc-400">
               Belum ada pesanan masuk.
             </p>
           ) : (
-            <div className="divide-y divide-neutral-100">
+            <div className="divide-y divide-zinc-800">
               {orders.map((ord) => (
                 <div
                   key={ord.id}
@@ -808,25 +893,25 @@ export default function AdminPage() {
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-extrabold text-neutral-400">
+                      <span className="text-xs font-extrabold text-zinc-500">
                         #{String(ord.id).padStart(4, "0")}
                       </span>
-                      <span className="text-sm font-extrabold text-neutral-950">
+                      <span className="text-sm font-extrabold text-white">
                         {ord.product_name}
                       </span>
-                      <span className="rounded bg-[#006340]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#006340]">
+                      <span className="rounded border border-[#ccff00]/30 bg-[#ccff00]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#ccff00]">
                         {ord.status}
                       </span>
                       {ord.tracking_number && (
-                        <span className="rounded bg-neutral-100 px-2 py-0.5 font-mono text-[10px] font-bold text-neutral-700">
+                        <span className="rounded border border-zinc-700 bg-[#1f232b] px-2 py-0.5 font-mono text-[10px] font-bold text-zinc-300">
                           Resi: {ord.tracking_number}
                         </span>
                       )}
                     </div>
 
-                    <p className="text-xs text-neutral-600">
+                    <p className="text-xs text-zinc-400">
                       Pembeli:{" "}
-                      <span className="font-bold text-neutral-900">
+                      <span className="font-bold text-white">
                         {ord.recipient_name || ord.customer_name}
                       </span>{" "}
                       ({ord.customer_email})
@@ -834,27 +919,27 @@ export default function AdminPage() {
                     </p>
 
                     {(ord.shipping_address || ord.city) && (
-                      <p className="text-[11px] text-neutral-500">
+                      <p className="text-[11px] text-zinc-500">
                         Alamat: {ord.shipping_address || "-"}
                         {ord.city ? `, ${ord.city}` : ""}
                         {ord.postal_code ? ` ${ord.postal_code}` : ""}
                       </p>
                     )}
 
-                    <p className="text-[11px] font-semibold text-neutral-500">
+                    <p className="text-[11px] font-semibold text-zinc-400">
                       Pembayaran:{" "}
-                      <span className="font-bold text-neutral-800">
+                      <span className="font-bold text-zinc-200">
                         {ord.payment_method}
                       </span>{" "}
                       &bull; Ref/VA:{" "}
-                      <span className="font-mono font-bold text-neutral-800">
+                      <span className="font-mono font-bold text-[#ccff00]">
                         {ord.payment_reference}
                       </span>
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-                    <span className="mr-1 text-sm font-black text-[#006340] whitespace-nowrap">
+                    <span className="mr-1 text-sm font-black text-[#ccff00] whitespace-nowrap">
                       {formatRupiah(ord.price)}
                     </span>
                     <select
@@ -865,7 +950,7 @@ export default function AdminPage() {
                           [ord.id]: e.target.value,
                         }))
                       }
-                      className="rounded border border-neutral-300 bg-white px-2 py-1 text-[11px] font-bold text-neutral-800"
+                      className="rounded border border-zinc-700 bg-[#0e0f12] px-2 py-1 text-[11px] font-bold text-zinc-200"
                     >
                       {ORDER_STATUS_OPTIONS.map((st) => (
                         <option key={st} value={st}>
@@ -883,13 +968,13 @@ export default function AdminPage() {
                         }))
                       }
                       placeholder="No. Resi"
-                      className="w-28 rounded border border-neutral-300 bg-white px-2 py-1 text-[11px] text-neutral-900"
+                      className="w-28 rounded border border-zinc-700 bg-[#0e0f12] px-2 py-1 text-[11px] text-white"
                     />
                     <button
                       type="button"
                       disabled={updatingOrderId === ord.id}
                       onClick={() => handleUpdateOrder(ord.id)}
-                      className="rounded bg-neutral-950 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-neutral-800 disabled:opacity-50"
+                      className="rounded bg-[#007bff] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#0062cc] disabled:opacity-50"
                     >
                       {updatingOrderId === ord.id ? "..." : "Simpan"}
                     </button>
