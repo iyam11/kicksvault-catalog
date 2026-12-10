@@ -1,30 +1,33 @@
 import { Pool } from "pg";
 
-const globalForPg = globalThis as unknown as { pool?: Pool };
+const connectionString =
+  process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
+
+const globalForPg = globalThis as unknown as { pgPool?: Pool };
 
 export const pool =
-  globalForPg.pool ??
+  globalForPg.pgPool ??
   new Pool({
-    connectionString: process.env.DATABASE_URL,
-    ssl:
-      process.env.NODE_ENV === "production"
-        ? { rejectUnauthorized: false }
-        : undefined,
+    connectionString: connectionString || undefined,
+    ssl: connectionString ? { rejectUnauthorized: false } : false,
   });
 
 if (process.env.NODE_ENV !== "production") {
-  globalForPg.pool = pool;
+  globalForPg.pgPool = pool;
 }
 
-export async function ensureProductsTable() {
+export async function ensureProductsTable(): Promise<void> {
+  if (!connectionString) {
+    throw new Error("Missing DATABASE_URL or POSTGRES_URL environment variable");
+  }
   await pool.query(`
     CREATE TABLE IF NOT EXISTS products (
       id SERIAL PRIMARY KEY,
-      name VARCHAR(120) NOT NULL,
-      condition_type VARCHAR(20) NOT NULL DEFAULT 'BNIB',
-      price INTEGER NOT NULL CHECK (price >= 0),
-      description TEXT NOT NULL,
+      name TEXT NOT NULL,
+      condition TEXT NOT NULL,
+      price BIGINT NOT NULL,
+      description TEXT,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
+    )
   `);
 }
