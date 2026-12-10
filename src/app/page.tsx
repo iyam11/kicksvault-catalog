@@ -17,7 +17,7 @@ type AuthUser = {
   email: string;
 };
 
-const SESSION_KEY = "kv_admin_user";
+const SESSION_KEY = "kv_customer_user";
 
 export default function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -94,7 +94,7 @@ export default function HomePage() {
 
   function handleBuy(item: Product) {
     if (!user) {
-      window.location.href = "/admin";
+      window.location.href = "/login";
       return;
     }
     setNotice(
@@ -142,7 +142,7 @@ export default function HomePage() {
                 </button>
               ) : (
                 <a
-                  href="/admin"
+                  href="/login"
                   className="rounded-full border border-neutral-300 bg-white px-3 py-1 text-xs font-bold text-neutral-900 hover:border-neutral-950"
                 >
                   Sign In | Sign Up
@@ -186,7 +186,7 @@ export default function HomePage() {
               </>
             ) : (
               <a
-                href="/admin"
+                href="/login"
                 className="inline-flex items-center rounded-full border border-neutral-300 bg-white px-4 py-1.5 text-xs font-bold text-neutral-900 transition hover:border-neutral-950"
               >
                 Sign In | Sign Up
