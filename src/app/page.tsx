@@ -1014,7 +1014,6 @@ export default function HomePage() {
           </div>
         )}
 
-        {/* Trending Brands (Nike, Adidas, Puma, Salomon) */}
         <section className="mt-10">
           <div className="mb-3.5 flex items-center justify-between">
             <h2 className="text-base font-black tracking-tight text-white">
@@ -1258,7 +1257,16 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-zinc-800/70 pt-4 text-[11px] text-zinc-500">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800 pt-4 text-xs">
+            <span className="font-bold text-[#ccff00]">
+              Dibuat oleh Muhammad Ilham Ardiansyah, NIM 241011701433
+            </span>
+            <span className="text-zinc-400">
+              Tugas Cloud Computing, di-deploy di Vercel
+            </span>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-zinc-800/70 pt-4 text-[11px] text-zinc-500">
             {FOOTER_LANGUAGES.map((lang) => (
               <button
                 key={lang}
